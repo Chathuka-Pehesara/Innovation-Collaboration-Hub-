@@ -8,10 +8,12 @@
 
 import { Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
+import jwt from 'jsonwebtoken';
 import { initChatSocket } from './chatSocket';
 import { initNotificationSocket } from './notificationHandler';
 
 let io: Server | null = null;
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-jwt-secret-change-me';
 
 /**
  * Initialize Socket.IO server with all event handlers
@@ -19,7 +21,7 @@ let io: Server | null = null;
 export const initializeSocket = (httpServer: HttpServer): Server => {
   io = new Server(httpServer, {
     cors: {
-      origin: process.env.CORS_ORIGIN || '*',
+      origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
       credentials: true,
       methods: ['GET', 'POST']
     },
@@ -28,15 +30,24 @@ export const initializeSocket = (httpServer: HttpServer): Server => {
     pingTimeout: 60000
   });
 
-  // Middleware: Log all socket connections
+  // Middleware: Verify JWT token on socket handshake
   io.use((socket: Socket, next) => {
-    const userId = socket.handshake.query.userId as string;
-    if (!userId) {
-      console.warn(`[Socket] Connection attempt without userId from ${socket.id}`);
-      return next(new Error('Missing userId in handshake query'));
+    const token =
+      (socket.handshake.auth?.token as string) ||
+      (socket.handshake.headers?.authorization?.replace('Bearer ', '') as string);
+
+    if (!token) {
+      return next(new Error('Unauthorized: Missing authentication token'));
     }
-    socket.data.userId = userId;
-    next();
+
+    try {
+      const payload = jwt.verify(token, JWT_SECRET) as { userId: string; role: string };
+      socket.data.userId = payload.userId;
+      socket.data.role = payload.role;
+      next();
+    } catch {
+      return next(new Error('Unauthorized: Invalid or expired token'));
+    }
   });
 
   // Initialize chat socket handlers

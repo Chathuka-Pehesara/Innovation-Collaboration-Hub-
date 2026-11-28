@@ -10,10 +10,6 @@ const specializationEnum = z.enum(['IT', 'Cybersecurity', 'AI', 'Networking'], {
   errorMap: () => ({ message: 'Specialization must be IT, Cybersecurity, AI, or Networking' }),
 });
 
-const roleEnum = z.enum(['student', 'admin'], {
-  errorMap: () => ({ message: 'Role must be student or admin' }),
-});
-
 /**
  * Password strength: min 8 chars, at least one uppercase, one number, one special character.
  */
@@ -31,21 +27,14 @@ export const registerSchema = z.object({
     password: strongPassword,
     name: z.string().min(2, 'Name must be at least 2 characters').max(100, 'Name is too long'),
     specialization: specializationEnum,
-    role: roleEnum.optional().default('student'),
-  }).strict(), // Reject any unaccounted fields
+  }).strict(), // Reject any unaccounted fields (including role)
 });
 
 export const loginSchema = z.object({
   body: z.object({
     email: z.string().email('Invalid email address').max(150, 'Email exceeds maximum allowed length'),
     password: z.string().min(1, 'Password is required').max(128, 'Password exceeds maximum allowed length'),
-
-    // Security fields logic:
-    website: z.string().max(300, 'Honeypot payload too large').optional(), // Honeypot trap
-    fingerprint: z.string().max(255, 'Invalid Fingerprint payload').optional(),
-    powNonce: z.string().max(100, 'Invalid PoW Nonce structure').optional(),
-    powTimestamp: z.union([z.string(), z.number()]).optional(),
-  }).strict(), // Reject unknown payloads attempting vulnerability probing
+  }), // Strip any legacy client telemetry fields cleanly without blocking login
 });
 
 export const forgotPasswordSchema = z.object({

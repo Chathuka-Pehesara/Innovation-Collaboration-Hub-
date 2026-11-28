@@ -22,6 +22,11 @@ import { errorHandler } from './middleware/errorHandler';
 // Initialize Express app
 const app: Express = express();
 
+// Trust first proxy when behind reverse proxy (e.g., Nginx, Render, Railway)
+if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 // Security Middleware
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -37,18 +42,23 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id']
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 // Request Logging
 app.use(morgan('combined'));
 
 // Body Parsing Middleware
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ limit: '2mb', extended: true }));
 
-// Static Files (for uploads)
-app.use('/uploads', express.static('uploads'));
+// Static Files (for uploads) — force download & prevent inline script/SVG execution
+app.use('/uploads', express.static('uploads', {
+  setHeaders: (res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'attachment');
+  }
+}));
 
 // Health Check Endpoint
 app.get('/health', (req: Request, res: Response) => {

@@ -1,7 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { PrismaClient } from '@prisma/client';
+import prisma from '../lib/prisma';
+import { AuthRequest } from '../middleware/auth';
 
-const prisma = new PrismaClient();
+const canModifyProject = (req: AuthRequest, ownerId: string): boolean => {
+  return Boolean(req.user && (req.user.userId === ownerId || req.user.role === 'admin'));
+};
 
 export const createProject = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -106,12 +109,16 @@ export const getProjectById = async (req: Request, res: Response, next: NextFunc
   }
 };
 
-export const updateProject = async (req: Request, res: Response, next: NextFunction) => {
+export const updateProject = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const projectId = req.params.id;
     const existingProject = await prisma.project.findUnique({ where: { id: projectId } });
     if (!existingProject) {
       res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    if (!canModifyProject(req, existingProject.ownerId)) {
+      res.status(403).json({ error: 'Forbidden: Only project owner or admin can update this project' });
       return;
     }
 
@@ -132,12 +139,16 @@ export const updateProject = async (req: Request, res: Response, next: NextFunct
   }
 };
 
-export const deleteProject = async (req: Request, res: Response, next: NextFunction) => {
+export const deleteProject = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const projectId = req.params.id;
     const existingProject = await prisma.project.findUnique({ where: { id: projectId } });
     if (!existingProject) {
       res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    if (!canModifyProject(req, existingProject.ownerId)) {
+      res.status(403).json({ error: 'Forbidden: Only project owner or admin can delete this project' });
       return;
     }
 
@@ -159,7 +170,7 @@ export const getCategories = async (req: Request, res: Response, next: NextFunct
   }
 };
 
-export const addTagsToProject = async (req: Request, res: Response, next: NextFunction) => {
+export const addTagsToProject = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { tags } = req.body; 
     if (!tags || !Array.isArray(tags)) {
@@ -173,6 +184,10 @@ export const addTagsToProject = async (req: Request, res: Response, next: NextFu
     const project = await prisma.project.findUnique({ where: { id: projectId } });
     if (!project) {
       res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    if (!canModifyProject(req, project.ownerId)) {
+      res.status(403).json({ error: 'Forbidden' });
       return;
     }
 
@@ -197,7 +212,7 @@ export const addTagsToProject = async (req: Request, res: Response, next: NextFu
   }
 };
 
-export const addSkillsToProject = async (req: Request, res: Response, next: NextFunction) => {
+export const addSkillsToProject = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { skills } = req.body; 
     if (!skills || !Array.isArray(skills)) {
@@ -211,6 +226,10 @@ export const addSkillsToProject = async (req: Request, res: Response, next: Next
     const project = await prisma.project.findUnique({ where: { id: projectId } });
     if (!project) {
       res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    if (!canModifyProject(req, project.ownerId)) {
+      res.status(403).json({ error: 'Forbidden' });
       return;
     }
 
@@ -235,12 +254,16 @@ export const addSkillsToProject = async (req: Request, res: Response, next: Next
   }
 };
 
-export const updateProjectStatus = async (req: Request, res: Response, next: NextFunction) => {
+export const updateProjectStatus = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const projectId = req.params.id;
     const existingProject = await prisma.project.findUnique({ where: { id: projectId } });
     if (!existingProject) {
       res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    if (!canModifyProject(req, existingProject.ownerId)) {
+      res.status(403).json({ error: 'Forbidden' });
       return;
     }
 
@@ -255,10 +278,19 @@ export const updateProjectStatus = async (req: Request, res: Response, next: Nex
   }
 };
 
-export const receiveAIResult = async (req: Request, res: Response, next: NextFunction) => {
+export const receiveAIResult = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { score, suggestions } = req.body;
     const projectId = req.params.id;
+    const existingProject = await prisma.project.findUnique({ where: { id: projectId } });
+    if (!existingProject) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+    if (!canModifyProject(req, existingProject.ownerId)) {
+      res.status(403).json({ error: 'Forbidden' });
+      return;
+    }
 
     const result = await prisma.aIResult.upsert({
       where: { projectId },

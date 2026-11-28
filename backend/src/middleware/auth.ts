@@ -8,7 +8,11 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
+  throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+}
+const RESOLVED_JWT_SECRET = JWT_SECRET || 'dev-only-jwt-secret-change-me';
 
 export interface AuthRequest extends Request {
   user?: { userId: string; role: string };
@@ -27,7 +31,7 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
   const token = authHeader.split(' ')[1];
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { userId: string; role: string };
+    const payload = jwt.verify(token, RESOLVED_JWT_SECRET) as { userId: string; role: string };
     req.user = payload;
     next();
   } catch (err) {

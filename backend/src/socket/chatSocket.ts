@@ -22,7 +22,7 @@ export const initChatSocket = (io: Server) => {
   ioInstance = io;
 
   io.on('connection', (socket: Socket) => {
-    const userId = socket.handshake.query.userId as string || socket.data.userId;
+    const userId = socket.data.userId as string;
 
     if (userId) {
       socket.join(userId);

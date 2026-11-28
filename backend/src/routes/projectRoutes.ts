@@ -29,6 +29,6 @@ router.delete('/:id', authenticate, deleteProject);
 router.post('/:id/tags', authenticate, addTagsToProject);
 router.post('/:id/skills', authenticate, addSkillsToProject);
 router.put('/:id/status', authenticate, updateProjectStatus);
-router.post('/:id/ai-result', receiveAIResult); // System AI endpoint
+router.post('/:id/ai-result', authenticate, receiveAIResult); // System AI endpoint
 
 export default router;

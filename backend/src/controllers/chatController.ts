@@ -1,26 +1,21 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import * as chatService from '../services/chatService';
+import { AuthRequest } from '../middleware/auth';
 
-// Helper to determine active userId from auth context or fallbacks for testing
-const getUserId = (req: Request): string => {
-  const user = (req as any).user;
-  if (user?.id || user?.userId) {
-    return user.id || user.userId;
-  }
-  const headerUserId = req.headers['x-user-id'] || req.query.userId;
-  if (headerUserId) return headerUserId as string;
-  return 'user_123'; // Default fallback
+const getAuthenticatedUserId = (req: AuthRequest): string | null => {
+  return req.user?.userId || null;
 };
 
 // GET /chats/team/:teamId/messages
-export const getTeamMessages = async (req: Request, res: Response, next: NextFunction) => {
+export const getTeamMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const userId = getUserId(req);
+    const userId = getAuthenticatedUserId(req);
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
     const { teamId } = req.params;
     const { limit = '50', before } = req.query;
 
     const parsedLimit = parseInt(limit as string, 10);
-    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : parsedLimit;
+    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : Math.min(parsedLimit, 100);
 
     const messages = await chatService.getTeamMessages(teamId, userId, limitNum, before as string | undefined);
     res.json(messages);
@@ -30,9 +25,10 @@ export const getTeamMessages = async (req: Request, res: Response, next: NextFun
 };
 
 // POST /chats/team/:teamId/messages
-export const sendTeamMessage = async (req: Request, res: Response, next: NextFunction) => {
+export const sendTeamMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const userId = getUserId(req);
+    const userId = getAuthenticatedUserId(req);
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
     const { teamId } = req.params;
     const { content } = req.body;
 
@@ -49,14 +45,15 @@ export const sendTeamMessage = async (req: Request, res: Response, next: NextFun
 };
 
 // GET /chats/dm/:userId/messages
-export const getDMMessages = async (req: Request, res: Response, next: NextFunction) => {
+export const getDMMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const activeUserId = getUserId(req);
+    const activeUserId = getAuthenticatedUserId(req);
+    if (!activeUserId) return res.status(401).json({ error: 'Unauthorized' });
     const targetUserId = req.params.userId;
     const { limit = '50', before } = req.query;
 
     const parsedLimit = parseInt(limit as string, 10);
-    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : parsedLimit;
+    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : Math.min(parsedLimit, 100);
 
     const messages = await chatService.getDMMessages(activeUserId, targetUserId, limitNum, before as string | undefined);
     res.json(messages);
@@ -66,9 +63,10 @@ export const getDMMessages = async (req: Request, res: Response, next: NextFunct
 };
 
 // POST /chats/dm/:userId/messages
-export const sendDMMessage = async (req: Request, res: Response, next: NextFunction) => {
+export const sendDMMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const activeUserId = getUserId(req);
+    const activeUserId = getAuthenticatedUserId(req);
+    if (!activeUserId) return res.status(401).json({ error: 'Unauthorized' });
     const targetUserId = req.params.userId;
     const { content } = req.body;
 
@@ -85,9 +83,10 @@ export const sendDMMessage = async (req: Request, res: Response, next: NextFunct
 };
 
 // POST /chats/:chatId/files
-export const uploadChatFile = async (req: Request, res: Response, next: NextFunction) => {
+export const uploadChatFile = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const userId = getUserId(req);
+    const userId = getAuthenticatedUserId(req);
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
     const { chatId } = req.params;
 
     if (!(req as any).file) {
