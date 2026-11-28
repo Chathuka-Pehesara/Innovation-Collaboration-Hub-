@@ -7,7 +7,8 @@ import { motion } from 'framer-motion';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/lib/authStore';
 import { getFingerprint } from '@/lib/security/fingerprint';
-import { solvePow } from '@/lib/security/pow';
+import { solvePow, sha256Sync } from '@/lib/security/pow';
+import { ShieldCheck, Shield, Monitor, Globe, Check, Lock } from 'lucide-react';
 
 interface FieldErrors {
   email?: string;
@@ -86,37 +87,11 @@ export function LoginForm() {
       const startTime = performance.now();
       let nonce = 0;
 
-      // Inline SHA-256 so we don't import the blocking wrapper
-      function sha256(ascii: string): string {
-        function rightRotate(v: number, a: number) { return (v >>> a) | (v << (32 - a)); }
-        const h = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-        const k = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
-        const words: number[] = [];
-        let padded = ascii + String.fromCharCode(0x80);
-        while (padded.length % 64 !== 56) padded += String.fromCharCode(0);
-        for (let i = 0; i < padded.length; i++) words[i >> 2] |= padded.charCodeAt(i) << ((3 - i % 4) * 8);
-        words[words.length] = (ascii.length * 8 / Math.pow(2, 32)) | 0;
-        words[words.length] = (ascii.length * 8) | 0;
-        for (let i = 0; i < words.length; i += 16) {
-          const w = words.slice(i, i + 16); const oh = h.slice();
-          for (let j = 0; j < 64; j++) {
-            if (j >= 16) { const a = w[j - 15], b = w[j - 2]; w[j] = (w[j - 16] + (rightRotate(a, 7) ^ rightRotate(a, 18) ^ (a >>> 3)) + w[j - 7] + (rightRotate(b, 17) ^ rightRotate(b, 19) ^ (b >>> 10))) | 0; }
-            const s0 = rightRotate(h[0], 2) ^ rightRotate(h[0], 13) ^ rightRotate(h[0], 22);
-            const t2 = (s0 + (h[0] & h[1]) ^ (h[0] & h[2]) ^ (h[1] & h[2])) | 0;
-            const s1 = rightRotate(h[4], 6) ^ rightRotate(h[4], 11) ^ rightRotate(h[4], 25);
-            const t1 = (h[7] + s1 + ((h[4] & h[5]) ^ (~h[4] & h[6])) + k[j] + (w[j] | 0)) | 0;
-            h[7] = h[6]; h[6] = h[5]; h[5] = h[4]; h[4] = (h[3] + t1) | 0; h[3] = h[2]; h[2] = h[1]; h[1] = h[0]; h[0] = (t1 + t2) | 0;
-          }
-          for (let j = 0; j < 8; j++) h[j] = (h[j] + oh[j]) | 0;
-        }
-        let r = ''; for (let i = 0; i < 8; i++) for (let j = 3; j >= 0; j--) { const b = (h[i] >> (j * 8)) & 0xff; r += (b < 16 ? '0' : '') + b.toString(16); } return r;
-      }
-
       function runChunk() {
         const end = nonce + CHUNK;
         while (nonce < end) {
           const data = emailLower + powTimestamp.toString() + nonce.toString();
-          const hash = sha256(data);
+          const hash = sha256Sync(data);
           if (hash.startsWith('0000')) {
             const elapsed = Math.round(performance.now() - startTime);
             setPowLiveNonce(nonce);
@@ -128,7 +103,7 @@ export function LoginForm() {
         }
         // Update live display, then yield back to the browser
         setPowLiveNonce(nonce);
-        setPowLiveHash(sha256(emailLower + powTimestamp.toString() + (nonce - 1).toString()).slice(0, 16) + '...');
+        setPowLiveHash(sha256Sync(emailLower + powTimestamp.toString() + (nonce - 1).toString()).slice(0, 16) + '...');
         requestAnimationFrame(runChunk);
       }
 
@@ -449,38 +424,38 @@ export function LoginForm() {
         </motion.a>
       </motion.div>
 
-      {/* 🛡️ Security Status Strip */}
+      {/* 🛡️ Carbon Security Telemetry Strip */}
       <motion.div
         variants={itemVariants}
-        className="mt-4 p-3 rounded-xl border border-amber-900/15 bg-white/40 shadow-inner backdrop-blur-md relative overflow-hidden"
+        className="mt-4 p-3.5 rounded-lg border border-neutral-300/80 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/80 backdrop-blur-md relative overflow-hidden"
       >
         {powStatus === 'solving' && (
-          <div className="absolute inset-0 bg-amber-500/5 mix-blend-overlay animate-pulse" />
+          <div className="absolute inset-0 bg-neutral-500/5 mix-blend-overlay animate-pulse" />
         )}
 
         {/* Header */}
         <div className="flex items-center justify-between mb-3 relative z-10">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
-              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${powStatus === 'solved' ? 'bg-emerald-400' : 'bg-amber-400'}`}></span>
-              <span className={`relative inline-flex rounded-full h-2 w-2 shadow-sm ${powStatus === 'solved' ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
+              <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-40 ${powStatus === 'solved' ? 'bg-emerald-600' : 'bg-amber-600'}`}></span>
+              <span className={`relative inline-flex rounded-full h-2 w-2 ${powStatus === 'solved' ? 'bg-emerald-600 ring-2 ring-emerald-500/20' : 'bg-amber-600 ring-2 ring-amber-500/20'}`}></span>
             </span>
-            <span className="text-[10px] font-bold text-amber-950 uppercase tracking-widest shadow-sm">Security Layer</span>
+            <span className="font-mono text-[10px] font-semibold text-neutral-800 dark:text-neutral-200 uppercase tracking-wider">Security Layer</span>
           </div>
 
           {powStatus === 'idle' && (
-            <span className="flex items-center gap-1 text-[9px] font-bold text-amber-900/50 uppercase tracking-widest bg-amber-900/5 px-2 py-0.5 rounded-full">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] font-medium text-neutral-600 dark:text-neutral-400 uppercase tracking-wider bg-neutral-200/60 dark:bg-neutral-800/80 px-2 py-0.5 rounded border border-neutral-300 dark:border-neutral-700">
               Awaiting Input
               <span className="flex gap-0.5 ml-1">
-                <span className="w-1 h-1 bg-amber-900/30 rounded-full animate-bounce"></span>
-                <span className="w-1 h-1 bg-amber-900/30 rounded-full animate-bounce" style={{ animationDelay: '100ms' }}></span>
-                <span className="w-1 h-1 bg-amber-900/30 rounded-full animate-bounce" style={{ animationDelay: '200ms' }}></span>
+                <span className="w-1 h-1 bg-neutral-500 rounded-full animate-bounce"></span>
+                <span className="w-1 h-1 bg-neutral-500 rounded-full animate-bounce" style={{ animationDelay: '100ms' }}></span>
+                <span className="w-1 h-1 bg-neutral-500 rounded-full animate-bounce" style={{ animationDelay: '200ms' }}></span>
               </span>
             </span>
           )}
 
           {powStatus === 'solving' && (
-            <span className="flex items-center gap-1.5 text-[9px] font-bold text-amber-700 px-2 py-0.5 rounded-full border border-amber-400/40 bg-amber-100/80 shadow-[0_0_10px_rgba(217,119,6,0.15)] uppercase tracking-wide">
+            <span className="flex items-center gap-1.5 font-mono text-[9px] font-medium text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded border border-amber-500/40 bg-amber-50 dark:bg-amber-950/40 uppercase tracking-wide">
               <svg className="w-2.5 h-2.5 animate-spin text-amber-600" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
@@ -490,46 +465,34 @@ export function LoginForm() {
           )}
 
           {powStatus === 'solved' && (
-            <span className="flex items-center gap-1.5 text-[9px] font-bold text-emerald-700 px-2 py-0.5 rounded-full border border-emerald-400/40 bg-emerald-100/90 shadow-[0_0_10px_rgba(16,185,129,0.15)] uppercase tracking-wide">
-              <svg className="w-2.5 h-2.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
+            <span className="flex items-center gap-1.5 font-mono text-[10px] font-medium text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded border border-emerald-600/30 bg-emerald-50 dark:bg-emerald-950/40 uppercase tracking-wide">
+              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
               Verified ({powTime}ms)
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap gap-2 relative z-10">
-          <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-amber-900/10 shadow-sm transition-all hover:bg-amber-50">
-            <svg className="w-3 h-3 text-[#702224]/60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 11c0-1.1.9-2 2-2m-2 2v5m0-5a2 2 0 00-2-2m10 2a8 8 0 11-16 0 8 8 0 0116 0z" />
-            </svg>
-            <span className="text-[10px] font-mono font-semibold text-amber-900/70 truncate max-w-[80px]">
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded border border-neutral-300/80 dark:border-neutral-700 bg-white dark:bg-neutral-800/80 shadow-2xs transition-colors hover:border-neutral-400">
+            <Lock className="w-3 h-3 text-neutral-500 shrink-0" />
+            <span className="text-[10px] font-mono font-medium text-neutral-700 dark:text-neutral-300 truncate max-w-[80px]">
               {fingerprintSolved ? fingerprintHash.slice(0, 15) : '—'}
             </span>
           </div>
 
-          <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-amber-900/10 shadow-sm transition-all hover:bg-amber-50">
-            <svg className="w-3 h-3 text-[#702224]/60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <rect x="2" y="3" width="20" height="14" rx="2" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8m-4-4v4" />
-            </svg>
-            <span className="text-[10px] font-semibold text-amber-900/70">{osInfo === 'Detecting...' ? '—' : osInfo}</span>
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded border border-neutral-300/80 dark:border-neutral-700 bg-white dark:bg-neutral-800/80 shadow-2xs transition-colors hover:border-neutral-400">
+            <Monitor className="w-3 h-3 text-neutral-500 shrink-0" />
+            <span className="text-[10px] font-mono font-medium text-neutral-700 dark:text-neutral-300">{osInfo === 'Detecting...' ? '—' : osInfo}</span>
           </div>
 
-          <div className="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-amber-900/10 shadow-sm transition-all hover:bg-amber-50">
-            <svg className="w-3 h-3 text-[#702224]/60 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <circle cx="12" cy="12" r="10" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20" />
-            </svg>
-            <span className="text-[10px] font-semibold text-amber-900/70">{browserInfo === 'Detecting...' ? '—' : browserInfo}</span>
+          <div className="flex items-center gap-1.5 px-2 py-1 rounded border border-neutral-300/80 dark:border-neutral-700 bg-white dark:bg-neutral-800/80 shadow-2xs transition-colors hover:border-neutral-400">
+            <Globe className="w-3 h-3 text-neutral-500 shrink-0" />
+            <span className="text-[10px] font-mono font-medium text-neutral-700 dark:text-neutral-300">{browserInfo === 'Detecting...' ? '—' : browserInfo}</span>
           </div>
 
-          <div className={`flex items-center gap-1 px-2 py-1 rounded-lg border shadow-sm transition-colors duration-500 ${powStatus === 'solved' ? 'bg-emerald-50/90 border-emerald-300/40 text-emerald-700' : 'bg-amber-50/90 border-amber-300/40 text-amber-700'}`}>
-            <svg className={`w-3 h-3 shrink-0 ${powStatus === 'solved' ? 'text-emerald-600' : 'text-amber-600'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            <span className="text-[10px] font-bold">Trap Active</span>
+          <div className={`flex items-center gap-1.5 px-2 py-1 rounded border shadow-2xs transition-colors duration-300 ${powStatus === 'solved' ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-600/30 text-emerald-800 dark:text-emerald-300' : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-300 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400'}`}>
+            <Shield className={`w-3 h-3 shrink-0 ${powStatus === 'solved' ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-500'}`} />
+            <span className="text-[10px] font-mono font-medium uppercase tracking-wider">Trap Active</span>
           </div>
         </div>
 
@@ -538,18 +501,18 @@ export function LoginForm() {
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="mt-3 w-full bg-[#111827] rounded-lg p-2.5 overflow-hidden flex flex-col gap-1.5 shadow-inner border border-gray-800"
+            className="mt-3 w-full bg-neutral-950 rounded p-2.5 overflow-hidden flex flex-col gap-1.5 border border-neutral-800"
           >
-            <div className="flex justify-between items-center text-[8px] font-bold uppercase tracking-wider text-amber-500/70">
+            <div className="flex justify-between items-center text-[8px] font-mono font-medium uppercase tracking-wider text-neutral-400">
               <span>SHA-256 Brute-Force</span>
               <span>Target: 0000...</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[9px] text-emerald-400 truncate bg-emerald-400/10 px-1.5 py-0.5 rounded shadow-[0_0_8px_rgba(52,211,153,0.3)] min-w-0" style={{ textShadow: '0 0 5px rgba(52,211,153,0.5)' }}>
+              <span className="font-mono text-[9px] text-neutral-200 truncate bg-neutral-900 border border-neutral-800 px-2 py-0.5 rounded min-w-0">
                 {powLiveHash || 'Initializing Crypto Context...'}
               </span>
-              <span className="font-mono text-[9px] text-amber-300 ml-auto bg-amber-900/40 px-1.5 py-0.5 rounded shrink-0">
-                Nonce: <span className="text-amber-100">{powLiveNonce.toLocaleString()}</span>
+              <span className="font-mono text-[9px] text-neutral-300 ml-auto bg-neutral-900 border border-neutral-800 px-2 py-0.5 rounded shrink-0">
+                Nonce: <span className="text-neutral-100 font-semibold">{powLiveNonce.toLocaleString()}</span>
               </span>
             </div>
           </motion.div>
@@ -560,16 +523,14 @@ export function LoginForm() {
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="mt-3 w-full bg-emerald-950/20 rounded-lg p-2 overflow-hidden flex items-center justify-between gap-1.5 border border-emerald-900/20"
+            className="mt-3 w-full bg-white/90 dark:bg-neutral-900/90 rounded p-2 overflow-hidden flex items-center justify-between gap-2 border border-neutral-300/80 dark:border-neutral-700"
           >
-            <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-700/80 pl-1">
-              Hash Locked
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 pl-1 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400" />
+              PoW Validated
             </span>
-            <div className="flex items-center gap-1.5 font-mono text-[10px] text-emerald-800 bg-emerald-100/50 px-2 py-1 rounded">
-              <svg className="w-3 h-3 text-emerald-600/70 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-              #{powNonceVal}
+            <div className="flex items-center gap-1.5 font-mono text-[10px] font-medium text-neutral-800 dark:text-neutral-200 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-700">
+              nonce: #{powNonceVal}
             </div>
           </motion.div>
         )}

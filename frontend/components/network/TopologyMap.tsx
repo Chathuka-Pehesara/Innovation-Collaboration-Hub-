@@ -22,9 +22,9 @@ interface TopologyMapProps {
 type StatusKey = "healthy" | "degraded" | "down" | "unknown";
 
 const statusStyle: Record<StatusKey, string> = {
-  healthy: "border-emerald-500/50 text-emerald-300 bg-emerald-500/10 backdrop-blur-xl shadow-[0_0_10px_rgba(16,185,129,0.2)]",
-  degraded: "border-amber-500/50 text-amber-300 bg-amber-500/10 backdrop-blur-xl shadow-[0_0_10px_rgba(245,158,11,0.2)]",
-  down:    "border-red-500/50   text-red-300   bg-red-500/10   backdrop-blur-xl shadow-[0_0_10px_rgba(239,68,68,0.2)]",
+  healthy: "border-emerald-600/40 text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/30 backdrop-blur-xl shadow-xs",
+  degraded: "border-amber-600/40 text-amber-700 dark:text-amber-300 bg-amber-50/50 dark:bg-amber-950/30 backdrop-blur-xl shadow-xs",
+  down:    "border-red-600/40   text-red-700 dark:text-red-300   bg-red-50/50 dark:bg-red-950/30   backdrop-blur-xl shadow-xs",
   unknown: "border-slate-700/50 text-slate-400  bg-white/5      backdrop-blur-xl",
 };
 

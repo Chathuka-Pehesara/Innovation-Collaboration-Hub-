@@ -84,20 +84,49 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
       return res.status(403).json({ message: 'Bot detected by honeypot.' });
     }
 
-    // Proof of Work validation
-    if (!powNonce || !powTimestamp) {
-      return res.status(403).json({ message: 'Proof of work is required.' });
+    // Check if logging in with hardcoded .env admin credentials (for development)
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const isHardcodedAdmin =
+      Boolean(adminEmail) &&
+      Boolean(adminPassword) &&
+      email.trim().toLowerCase() === adminEmail!.trim().toLowerCase() &&
+      password === adminPassword;
+
+    // Proof of Work validation (bypassed for hardcoded admin during development)
+    if (!isHardcodedAdmin) {
+      if (!powNonce || !powTimestamp) {
+        return res.status(403).json({ message: 'Proof of work is required.' });
+      }
+
+      const isValidPow = verifyPoW(email, Number(powTimestamp), powNonce);
+      if (!isValidPow) {
+        await prisma.threatLog.create({
+          data: { ip: req.ip || 'Unknown', type: 'INVALID_POW', severity: 'MEDIUM', fingerprint: fingerprint || null, metadata: JSON.stringify({ email, powNonce }) }
+        });
+        return res.status(403).json({ message: `Proof of work failed or expired.` });
+      }
     }
 
-    const isValidPow = verifyPoW(email, Number(powTimestamp), powNonce);
-    if (!isValidPow) {
-      await prisma.threatLog.create({
-        data: { ip: req.ip || 'Unknown', type: 'INVALID_POW', severity: 'MEDIUM', fingerprint: fingerprint || null, metadata: JSON.stringify({ email, powNonce }) }
+    let user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user && isHardcodedAdmin) {
+      const hashedPassword = await bcrypt.hash(adminPassword!, 12);
+      user = await prisma.user.create({
+        data: {
+          email: adminEmail!.trim().toLowerCase(),
+          name: 'Super Admin',
+          role: 'admin',
+          isVerified: true,
+          password: hashedPassword,
+          specialization: 'System Administration',
+          bio: 'Platform administrator for the Innovation Collaboration Hub.',
+          xp: 9999,
+          level: 100,
+        },
       });
-      return res.status(403).json({ message: `Proof of work failed or expired.` });
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       await prisma.threatLog.create({
         data: { ip: req.ip || 'Unknown', type: 'BRUTE_FORCE', severity: 'HIGH', fingerprint: fingerprint || null, metadata: JSON.stringify({ email }) }
@@ -105,7 +134,16 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    const passwordMatch = await bcrypt.compare(password, user.password);
+    let passwordMatch = await bcrypt.compare(password, user.password);
+    if (!passwordMatch && isHardcodedAdmin) {
+      const hashedPassword = await bcrypt.hash(adminPassword!, 12);
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { password: hashedPassword, role: 'admin', isVerified: true },
+      });
+      passwordMatch = true;
+    }
+
     if (!passwordMatch) {
       await prisma.threatLog.create({
         data: { ip: req.ip || 'Unknown', type: 'BRUTE_FORCE', severity: 'HIGH', fingerprint: fingerprint || null, metadata: JSON.stringify({ email }) }

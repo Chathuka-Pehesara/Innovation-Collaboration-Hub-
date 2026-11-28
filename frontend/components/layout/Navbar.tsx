@@ -45,9 +45,9 @@ export default function Navbar() {
           <h2 className="text-sm md:text-base font-medium text-[var(--text-secondary)]">
             Welcome back, <span className="text-[var(--text-primary)] font-bold tracking-wide drop-shadow-sm">{currentUser.name}</span>
             {currentUser.specialization && (
-              <span className="ml-3 text-xs bg-gradient-to-r from-[var(--accent-primary)]/10 to-[var(--accent-secondary)]/10 text-[var(--accent-secondary)] border border-[var(--accent-secondary)]/20 px-3 py-1.5 rounded-full shadow-[0_0_15px_var(--accent-secondary-glow)] tracking-wider uppercase font-bold relative overflow-hidden group">
-                <span className="absolute inset-0 bg-[var(--accent-secondary)]/20 -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-                {currentUser.specialization}
+              <span className="ml-3 text-[11px] font-mono font-medium text-[var(--accent-secondary)] border border-[var(--accent-secondary)]/30 bg-[var(--accent-secondary)]/10 px-2.5 py-0.5 rounded tracking-wider uppercase relative overflow-hidden group">
+                <span className="absolute inset-0 bg-[var(--accent-secondary)]/15 -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+                <span className="relative z-10">{currentUser.specialization}</span>
               </span>
             )}
           </h2>

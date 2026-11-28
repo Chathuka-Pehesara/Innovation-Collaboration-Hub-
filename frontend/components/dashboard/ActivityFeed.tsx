@@ -148,10 +148,9 @@ export default function ActivityFeed({ items = DEFAULT_ACTIVITIES }: ActivityFee
             {/* Hover Background Sweep */}
             <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-primary)]/5 to-transparent -translate-x-[100%] group-hover:translate-x-0 transition-transform duration-500" />
             
-            <div className={`relative shrink-0 w-12 h-12 rounded-xl flex items-center justify-center ${act.bg} border border-[var(--border-color)] group-hover:border-transparent group-hover:scale-110 transition-all duration-300 z-10`}>
-              <div className={`absolute inset-0 rounded-xl bg-gradient-to-br ${act.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`} />
-              <div className={`absolute inset-0 rounded-xl bg-gradient-to-br ${act.color} opacity-0 group-hover:opacity-100 blur-[8px] transition-opacity duration-300`} />
-              <Icon size={20} className="relative z-10 text-[var(--text-secondary)] group-hover:text-white transition-colors duration-300" />
+            <div className={`relative shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-[var(--surface-elevated)]/60 border border-[var(--border-color)] group-hover:border-[var(--accent-primary)]/50 group-hover:scale-105 transition-all duration-300 z-10`}>
+              <div className={`absolute inset-0 rounded-lg bg-gradient-to-br ${act.color} opacity-0 group-hover:opacity-15 transition-opacity duration-300`} />
+              <Icon size={18} className="relative z-10 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 stroke-[1.75]" />
             </div>
             
             <div className="flex-1 min-w-0 relative z-10">

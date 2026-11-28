@@ -246,12 +246,12 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* System Quick Status Badge */}
-        <div className="flex items-center gap-3 bg-white/5 border border-[var(--border-color)] px-4 py-2 rounded-xl">
+        <div className="flex items-center gap-2.5 px-3 py-1.5 rounded border border-[var(--border-color)] bg-[var(--surface-elevated)]/40 font-mono">
           <div className="flex items-center gap-2">
-            <div className={`w-3 h-3 rounded-full animate-pulse ${healthReport?.overall === 'healthy' ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' :
-                healthReport?.overall === 'degraded' ? 'bg-amber-500 shadow-[0_0_8px_#f59e0b]' : 'bg-red-500 shadow-[0_0_8px_#ef4444]'
+            <div className={`w-2 h-2 rounded-full animate-pulse ${healthReport?.overall === 'healthy' ? 'bg-emerald-500 ring-2 ring-emerald-500/20' :
+                healthReport?.overall === 'degraded' ? 'bg-amber-500 ring-2 ring-amber-500/20' : 'bg-red-500 ring-2 ring-red-500/20'
               }`} />
-            <span className="text-xs font-bold text-slate-300 uppercase">
+            <span className="text-xs font-mono font-medium text-[var(--text-secondary)] uppercase tracking-wider">
               {healthReport?.overall || 'ONLINE'}
             </span>
           </div>

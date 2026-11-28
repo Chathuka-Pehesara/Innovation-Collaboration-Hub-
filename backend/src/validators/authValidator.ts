@@ -42,8 +42,9 @@ export const loginSchema = z.object({
 
     // Security fields logic:
     website: z.string().max(300, 'Honeypot payload too large').optional(), // Honeypot trap
+    fingerprint: z.string().max(255, 'Invalid Fingerprint payload').optional(),
     powNonce: z.string().max(100, 'Invalid PoW Nonce structure').optional(),
-    powTimestamp: z.string().max(20, 'Invalid PoW Timestamp').optional(),
+    powTimestamp: z.union([z.string(), z.number()]).optional(),
   }).strict(), // Reject unknown payloads attempting vulnerability probing
 });
 

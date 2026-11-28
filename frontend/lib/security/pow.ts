@@ -6,7 +6,7 @@
  */
 
 // A simple, fast, self-contained SHA-256 implementation in pure JS
-function sha256Sync(ascii: string): string {
+export function sha256Sync(ascii: string): string {
     function rightRotate(value: number, amount: number) {
         return (value >>> amount) | (value << (32 - amount));
     }

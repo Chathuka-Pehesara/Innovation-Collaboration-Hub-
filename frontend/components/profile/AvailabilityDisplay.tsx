@@ -17,7 +17,7 @@ export function AvailabilityDisplay({ hours, days }: AvailabilityDisplayProps) {
           <p className="text-xs text-gray-400 mb-1.5">Available Days</p>
           <div className="flex flex-wrap gap-1.5">
             {days.map((day) => (
-              <span key={day} className="text-[10px] bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded-full font-medium">
+              <span key={day} className="text-[10px] font-mono font-medium bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-600/30 px-2 py-0.5 rounded uppercase tracking-wider">
                 {day}
               </span>
             ))}

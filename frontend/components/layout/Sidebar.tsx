@@ -142,8 +142,8 @@ export default function Sidebar() {
 
           <div className={`p-4 flex flex-col gap-1.5 transition-all duration-300 ${isCollapsed ? 'items-center' : 'items-start'}`}>
             <div className="flex items-center gap-2" title="System Online">
-              <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)] shrink-0" />
-              {!isCollapsed && <span className="text-xs font-bold text-[var(--text-primary)] tracking-wider">SYSTEM ONLINE</span>}
+              <div className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20 animate-pulse shrink-0" />
+              {!isCollapsed && <span className="font-mono text-[11px] font-semibold text-[var(--text-secondary)] tracking-wider">SYSTEM ONLINE</span>}
             </div>
             {!isCollapsed && (
               <>
