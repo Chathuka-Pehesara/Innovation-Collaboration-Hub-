@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import { Users, Lightbulb, MessageSquare } from 'lucide-react';
 import GlowCard from '@/components/ui/GlowCard';
 import Magnetic from '@/components/ui/Magnetic';
 import Logo from '@/components/ui/Logo';
@@ -110,8 +111,8 @@ export default function LandingPage() {
           <motion.div variants={itemVariants}>
             <GlowCard className="p-6 h-full flex flex-col justify-between">
               <div>
-                <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 mb-4 text-xl shadow-inner">
-                  🤝
+                <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 mb-4">
+                  <Users size={20} strokeWidth={1.75} />
                 </div>
                 <h3 className="text-gray-900 font-bold text-lg mb-2 font-display">AI-Powered Team Up</h3>
                 <p className="text-gray-600 text-sm leading-relaxed">
@@ -124,8 +125,8 @@ export default function LandingPage() {
           <motion.div variants={itemVariants}>
             <GlowCard className="p-6 h-full flex flex-col justify-between">
               <div>
-                <div className="w-10 h-10 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-600 mb-4 text-xl shadow-inner">
-                  💡
+                <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 mb-4">
+                  <Lightbulb size={20} strokeWidth={1.75} />
                 </div>
                 <h3 className="text-gray-900 font-bold text-lg mb-2 font-display">Idea Evaluator</h3>
                 <p className="text-gray-600 text-sm leading-relaxed">
@@ -138,8 +139,8 @@ export default function LandingPage() {
           <motion.div variants={itemVariants}>
             <GlowCard className="p-6 h-full flex flex-col justify-between">
               <div>
-                <div className="w-10 h-10 rounded-lg bg-amber-600/10 border border-amber-600/20 flex items-center justify-center text-amber-700 mb-4 text-xl shadow-inner">
-                  💬
+                <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 mb-4">
+                  <MessageSquare size={20} strokeWidth={1.75} />
                 </div>
                 <h3 className="text-gray-900 font-bold text-lg mb-2 font-display">AI Mentorship</h3>
                 <p className="text-gray-600 text-sm leading-relaxed">

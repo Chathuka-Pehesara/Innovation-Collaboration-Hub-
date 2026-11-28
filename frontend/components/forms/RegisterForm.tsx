@@ -3,16 +3,17 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { Code2, Shield, Cpu, Network, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 
 const SPECIALIZATIONS = ['IT', 'Cybersecurity', 'AI', 'Networking'] as const;
 type Spec = (typeof SPECIALIZATIONS)[number];
 
-const SPEC_LABELS: Record<Spec, { label: string; icon: string }> = {
-  IT: { label: 'IT / Software', icon: '💻' },
-  Cybersecurity: { label: 'Cybersecurity', icon: '🔒' },
-  AI: { label: 'AI / Data Science', icon: '🤖' },
-  Networking: { label: 'Networking', icon: '🌐' },
+const SPEC_LABELS: Record<Spec, { label: string; icon: typeof Code2 }> = {
+  IT: { label: 'IT / Software', icon: Code2 },
+  Cybersecurity: { label: 'Cybersecurity', icon: Shield },
+  AI: { label: 'AI / Data Science', icon: Cpu },
+  Networking: { label: 'Networking', icon: Network },
 };
 
 interface FieldErrors {
@@ -261,22 +262,29 @@ export function RegisterForm() {
         <label className="block text-sm font-semibold text-amber-950 mb-1.5">
           Specialization
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          {SPECIALIZATIONS.map((spec) => (
-            <button
-              key={spec}
-              type="button"
-              onClick={() => { setSpecialization(spec); clearError('specialization'); }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all
-                          ${specialization === spec
-                            ? 'bg-[#702224]/15 border-[#702224] text-[#702224]'
-                            : 'bg-white border-amber-900/10 text-amber-900/70 hover:border-amber-900/30'
-                          }`}
-            >
-              <span>{SPEC_LABELS[spec].icon}</span>
-              <span>{SPEC_LABELS[spec].label}</span>
-            </button>
-          ))}
+        <div className="grid grid-cols-2 gap-2.5">
+          {SPECIALIZATIONS.map((spec) => {
+            const Icon = SPEC_LABELS[spec].icon;
+            const isSelected = specialization === spec;
+            return (
+              <button
+                key={spec}
+                type="button"
+                onClick={() => { setSpecialization(spec); clearError('specialization'); }}
+                className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200
+                            ${isSelected
+                              ? 'bg-[#C1440E]/10 border-[#C1440E] text-[#9F3609] shadow-sm ring-2 ring-[#C1440E]/20'
+                              : 'bg-white border-amber-900/15 text-amber-950/80 hover:border-[#C1440E]/40 hover:bg-amber-50/40'
+                            }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Icon size={15} strokeWidth={1.75} className={`shrink-0 ${isSelected ? 'text-[#C1440E]' : 'text-amber-900/60'}`} />
+                  <span className="truncate">{SPEC_LABELS[spec].label}</span>
+                </span>
+                {isSelected && <Check size={14} strokeWidth={2.5} className="shrink-0 text-[#C1440E]" />}
+              </button>
+            );
+          })}
         </div>
         {fieldErrors.specialization && (
           <p className="text-red-600 text-xs mt-1 font-medium">{fieldErrors.specialization}</p>
@@ -366,8 +374,7 @@ export function RegisterForm() {
         disabled={loading}
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.98 }}
-        className="w-full py-2.5 px-4 bg-[#702224] hover:bg-[#5C1A1C] disabled:opacity-50 disabled:cursor-not-allowed
-                   text-white font-bold rounded-xl text-sm transition-all shadow-md shadow-red-950/10 flex items-center justify-center gap-2 active:scale-[0.97]"
+        className="btn-primary w-full py-2.5 px-4 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading && (
           <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -397,7 +404,7 @@ export function RegisterForm() {
             boxShadow: "0 8px 24px -8px rgba(245, 158, 11, 0.25)"
           }}
           whileTap={{ scale: 0.98 }}
-          className="relative z-10 flex items-center justify-center gap-3 w-full py-3 px-4 bg-white/70 dark:bg-white/5 backdrop-blur-md border border-amber-900/10 dark:border-white/10 text-amber-950 dark:text-white font-bold rounded-xl text-sm transition-all duration-300 cursor-pointer overflow-hidden"
+          className="no-underline relative z-10 flex items-center justify-center gap-3 w-full py-3 px-4 bg-white/70 dark:bg-white/5 backdrop-blur-md border border-amber-900/10 dark:border-white/10 text-amber-950 dark:text-white font-bold rounded-xl text-sm transition-all duration-300 cursor-pointer overflow-hidden"
         >
           {/* Shimmer Effect */}
           <motion.div
@@ -477,7 +484,7 @@ export function RegisterForm() {
             boxShadow: "0 8px 24px -8px rgba(245, 158, 11, 0.25)"
           }}
           whileTap={{ scale: 0.97 }}
-          className="relative z-10 flex items-center justify-center gap-3 w-full py-3 px-4 bg-white/70 dark:bg-white/5 backdrop-blur-md border border-amber-900/10 dark:border-white/10 text-amber-950 dark:text-white font-bold rounded-xl text-sm transition-all duration-300 cursor-pointer overflow-hidden"
+          className="no-underline relative z-10 flex items-center justify-center gap-3 w-full py-3 px-4 bg-white/70 dark:bg-white/5 backdrop-blur-md border border-amber-900/10 dark:border-white/10 text-amber-950 dark:text-white font-bold rounded-xl text-sm transition-all duration-300 cursor-pointer overflow-hidden"
         >
           {/* Amber shimmer sweep */}
           <motion.div
@@ -531,10 +538,10 @@ export function RegisterForm() {
             </motion.span>
           </span>
 
-          {/* 🐱 Cat walking on hover — strolls to center, purrs, then trots off */}
-          <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+          {/* 🐱 Cat walking on hover behind text along bottom edge */}
+          <div className="absolute inset-0 z-[5] pointer-events-none overflow-hidden opacity-0 group-hover:opacity-35 transition-opacity duration-500">
             {/* Outer div: horizontal walk */}
-            <div style={{ position: 'absolute', bottom: 0, left: 0, animation: 'ghCatWalk 9s linear infinite' }}>
+            <div style={{ position: 'absolute', bottom: -4, left: 0, transform: 'scale(0.65)', transformOrigin: 'bottom left', animation: 'ghCatWalk 9s linear infinite' }}>
               {/* Middle div: gentle body bob */}
               <div style={{ animation: 'ghCatBob 0.7s ease-in-out infinite' }}>
                 {/* Inner div: purring vibration (scale wobble) */}

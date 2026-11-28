@@ -395,27 +395,16 @@ aside nav a:hover:not(.bg-indigo-600):not(.bg-violet-600) {
   border-color: #702224 !important;
   box-shadow: 0 0 0 3px rgba(112, 34, 36, 0.15) !important;
 }
-.auth-page p,
-.auth-page span {
-  color: #5C2D1F !important;
+.auth-page p {
+  color: #5C2D1F;
 }
-.auth-page a {
+.auth-page a:not(.no-underline) {
   color: #A83220 !important;
   font-weight: 600 !important;
 }
-.auth-page a:hover {
+.auth-page a:not(.no-underline):hover {
   color: #702224 !important;
   text-decoration: underline !important;
-}
-.auth-page button:not(.btn-primary) {
-  background-color: #FFFFFF !important;
-  color: #5C2D1F !important;
-  border-color: rgba(92, 45, 31, 0.15) !important;
-}
-.auth-page button:not(.btn-primary):hover {
-  border-color: rgba(92, 45, 31, 0.35) !important;
-  color: #3F1C0F !important;
-  background-color: rgba(255, 255, 255, 0.8) !important;
 }
 /* Ensure browser autocomplete / autofill stays white with dark text */
 .auth-page input:-webkit-autofill,
