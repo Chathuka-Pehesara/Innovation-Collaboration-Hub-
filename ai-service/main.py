@@ -4,6 +4,7 @@ Manages skills, team matching, idea evaluation, and AI mentoring.
 """
 
 import os
+import hmac
 import logging
 import sys
 from fastapi import FastAPI, Request, status
@@ -37,11 +38,16 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+is_prod = os.getenv("ENV", "development").strip().lower() == "production"
+
 # Initialize FastAPI app
 app = FastAPI(
     title="Innovation & Collaboration Hub - AI Service",
     description="AI microservice for skills engine, team matching, and idea evaluation",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
 )
 
 # CORS configuration
@@ -53,8 +59,37 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
+
+PUBLIC_PATHS = {"/", "/health", "/version"}
+DEV_DOC_PATHS = {"/docs", "/redoc", "/openapi.json"}
+
+
+@app.middleware("http")
+async def verify_service_api_key(request: Request, call_next):
+    """Require X-API-Key for internal service-to-service calls when configured or in production."""
+    path = request.url.path
+    if request.method == "OPTIONS" or path in PUBLIC_PATHS or (not is_prod and path in DEV_DOC_PATHS):
+        return await call_next(request)
+
+    expected_key = os.getenv("AI_SERVICE_API_KEY", "").strip()
+    if not expected_key:
+        if is_prod:
+            return JSONResponse(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                content={"detail": "AI service authentication is not configured."},
+            )
+        return await call_next(request)
+
+    provided_key = request.headers.get("X-API-Key", "")
+    if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={"detail": "Invalid or missing service API key."},
+        )
+
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -81,7 +116,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     logger.warning(f"Validation error on {request.url.path}")
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": "Request validation failed", "errors": exc.errors()}
+        content={
+            "detail": "Request validation failed",
+            **({"errors": exc.errors()} if not is_prod else {}),
+        },
     )
 
 

@@ -7,8 +7,11 @@ import logging
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, status, Path, Query
+from fastapi import APIRouter, HTTPException, status, Path, Query, Depends
+from sqlalchemy.orm import Session
 from models.schemas import IdeaEvaluationRequest, IdeaEvaluationResponse
+from models.db_models import Project as DBProject
+from utils.db import get_db
 from services.provider_factory import get_ai_provider, get_provider_health_fields
 from utils.helpers import extract_skills_from_text, normalize_skill_name
 from utils.constants import PREDEFINED_SKILLS_LOWERCASE
@@ -127,30 +130,31 @@ async def batch_evaluate_ideas(requests: List[IdeaEvaluationRequest]) -> List[Di
 
 @router.get("/{idea_id}/suggestions", status_code=200)
 async def get_improvement_suggestions(
-    idea_id: str = Path(..., min_length=1, max_length=100)
+    idea_id: str = Path(..., min_length=1, max_length=100),
+    db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
-    """Get actionable improvement suggestions for an idea."""
+    """Get actionable improvement suggestions for a project idea."""
     if not idea_id or not idea_id.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid idea ID"
         )
 
-    # MVP: mock data until database integration
-    mock_idea = {
-        "id": idea_id,
-        "title": "AI-Powered Collaboration Platform",
-        "description": "A web application for team collaboration with AI suggestions"
-    }
+    project = db.query(DBProject).filter_by(id=idea_id).first()
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project idea not found"
+        )
 
     logger.info(f"Fetching suggestions for idea: {idea_id}")
 
     try:
-        evaluation = ai_provider.evaluate_idea(mock_idea["title"], mock_idea["description"])
+        evaluation = ai_provider.evaluate_idea(project.title, project.description)
         
         suggestions = {
             "idea_id": idea_id,
-            "title": mock_idea["title"],
+            "title": project.title,
             "recommendations": evaluation.get("recommendations", []),
             "improvement_areas": [
                 {
@@ -191,7 +195,8 @@ async def get_improvement_suggestions(
 @router.get("/{idea_id}/required-skills", status_code=200)
 async def get_required_skills(
     idea_id: str = Path(..., min_length=1, max_length=100),
-    category: Optional[str] = Query(None)
+    category: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
     """Get validated skills required to execute the idea."""
     if not idea_id or not idea_id.strip():
@@ -200,17 +205,17 @@ async def get_required_skills(
             detail="Invalid idea ID"
         )
 
-    # MVP: mock data until database integration
-    mock_idea = {
-        "id": idea_id,
-        "title": "AI-Powered Collaboration Platform",
-        "description": "A web application for team collaboration with AI suggestions. Stack: React frontend, FastAPI backend, PostgreSQL database, machine learning for recommendations."
-    }
+    project = db.query(DBProject).filter_by(id=idea_id).first()
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project idea not found"
+        )
 
     logger.info(f"Extracting required skills for idea: {idea_id}")
 
     try:
-        combined_text = f"{mock_idea['title']} {mock_idea['description']}"
+        combined_text = f"{project.title} {project.description}"
         
         extracted_skills = extract_skills_from_text(combined_text, max_skills=20)
         

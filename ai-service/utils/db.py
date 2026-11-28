@@ -13,7 +13,9 @@ logger = logging.getLogger(__name__)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
-    # Fall back to local default but warn loudly
+    if os.getenv("ENV", "development").strip().lower() == "production":
+        raise RuntimeError("FATAL: DATABASE_URL must be set in production.")
+    # Fall back to local default in development only
     DATABASE_URL = "postgresql://postgres:password@localhost:5432/innovation_hub"
     logger.warning(
         "DATABASE_URL not set — using default local connection. "
@@ -66,16 +68,16 @@ def close_db():
         logger.error(f"Error closing database: {str(e)}")
 
 def check_db_health() -> bool:
-    """Check if database connection is healthy and initialize schemas."""
+    """Check if database connection is healthy (and optionally initialize schemas if AUTO_INIT_DB=true)."""
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-        
-        # Initialize tables if not already present
-        from models.db_models import Base
-        Base.metadata.create_all(bind=engine)
-        
-        logger.info("Database health check passed and schemas verified/initialized")
+
+        if os.getenv("AUTO_INIT_DB", "false").lower() == "true":
+            from models.db_models import Base
+            Base.metadata.create_all(bind=engine)
+
+        logger.info("Database health check passed")
         return True
     except Exception as e:
         logger.error(f"Database health check failed: {str(e)}")
