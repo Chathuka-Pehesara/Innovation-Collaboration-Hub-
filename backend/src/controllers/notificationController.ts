@@ -6,8 +6,8 @@ import { AuthRequest } from '../middleware/auth';
 export const getNotifications = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { userId } = req.params;
-    if (req.user?.userId !== userId && req.user?.role !== 'admin') {
-      return res.status(403).json({ error: 'Forbidden' });
+    if (req.user?.userId !== userId && req.user?.role?.toLowerCase() !== 'admin') {
+      return res.status(403).json({ error: 'Forbidden: Cannot access other users\' notifications' });
     }
     const notifications = await notificationService.getUserNotifications(userId);
     res.json(notifications);
@@ -20,8 +20,8 @@ export const getNotifications = async (req: AuthRequest, res: Response, next: Ne
 export const markRead = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { userId, notifId } = req.params;
-    if (req.user?.userId !== userId && req.user?.role !== 'admin') {
-      return res.status(403).json({ error: 'Forbidden' });
+    if (req.user?.userId !== userId && req.user?.role?.toLowerCase() !== 'admin') {
+      return res.status(403).json({ error: 'Forbidden: Cannot modify other users\' notifications' });
     }
     const notification = await notificationService.markNotificationAsRead(userId, notifId);
     res.json(notification);
@@ -34,8 +34,8 @@ export const markRead = async (req: AuthRequest, res: Response, next: NextFuncti
 export const markAllRead = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { userId } = req.params;
-    if (req.user?.userId !== userId && req.user?.role !== 'admin') {
-      return res.status(403).json({ error: 'Forbidden' });
+    if (req.user?.userId !== userId && req.user?.role?.toLowerCase() !== 'admin') {
+      return res.status(403).json({ error: 'Forbidden: Cannot modify other users\' notifications' });
     }
     await notificationService.markAllNotificationsAsRead(userId);
     res.json({ message: 'All notifications marked as read' });
@@ -66,3 +66,4 @@ export const triggerNotification = async (req: AuthRequest, res: Response, next:
     next(error);
   }
 };
+

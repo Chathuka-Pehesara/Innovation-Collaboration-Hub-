@@ -1,9 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
+import { ProjectStatus } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
 
 const canModifyProject = (req: AuthRequest, ownerId: string): boolean => {
-  return Boolean(req.user && (req.user.userId === ownerId || req.user.role === 'admin'));
+  return Boolean(req.user && (req.user.userId === ownerId || req.user.role?.toLowerCase() === 'admin'));
 };
 
 export const createProject = async (req: Request, res: Response, next: NextFunction) => {
@@ -38,7 +39,7 @@ export const getProjects = async (req: Request, res: Response, next: NextFunctio
     
     const whereClause: any = {};
     if (category) whereClause.categoryId = category;
-    if (status) whereClause.status = status;
+    if (status) whereClause.status = typeof status === 'string' ? (status.toUpperCase() as ProjectStatus) : status;
     if (search) {
       whereClause.OR = [
         { title: { contains: search as string } },
@@ -268,9 +269,10 @@ export const updateProjectStatus = async (req: AuthRequest, res: Response, next:
     }
 
     const { status } = req.body;
+    const normalizedStatus = status ? (typeof status === 'string' ? (status.toUpperCase() as ProjectStatus) : status) : undefined;
     const project = await prisma.project.update({
       where: { id: projectId },
-      data: { status }
+      data: { status: normalizedStatus }
     });
     res.json(project);
   } catch (error) {

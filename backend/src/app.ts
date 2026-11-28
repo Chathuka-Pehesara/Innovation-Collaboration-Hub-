@@ -7,6 +7,7 @@
  */
 
 import express, { Express, Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -26,6 +27,12 @@ const app: Express = express();
 if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1);
 }
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+  (req as any).id = crypto.randomUUID();
+  res.setHeader('X-Request-Id', (req as any).id);
+  next();
+});
 
 // Security Middleware
 const isProd = process.env.NODE_ENV === 'production';
@@ -48,9 +55,9 @@ app.use(cors({
 // Request Logging
 app.use(morgan('combined'));
 
-// Body Parsing Middleware
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ limit: '2mb', extended: true }));
+// Body Parsing Middleware (Restricted to 1mb globally to prevent memory exhaustion DoS)
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
 // Static Files (for uploads) — force download & prevent inline script/SVG execution
 app.use('/uploads', express.static('uploads', {

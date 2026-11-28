@@ -9,6 +9,7 @@ import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import { Role } from '@prisma/client';
 import axios from 'axios';
 import prisma from '../lib/prisma';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/emailService';
@@ -33,12 +34,22 @@ const generateRefreshToken = (userId: string) =>
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { email, password, name, specialization } = req.body;
+    const { email, password, name, specialization, username } = req.body;
 
-    // Check duplicate
+    // Check duplicate email
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return res.status(409).json({ message: 'An account with this email already exists.' });
+    }
+
+    const baseUsername = (username && username.trim()) || email.split('@')[0].toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '_');
+    let finalUsername = baseUsername;
+    const existingUsername = await prisma.user.findUnique({ where: { username: finalUsername } });
+    if (existingUsername) {
+      if (username) {
+        return res.status(409).json({ message: 'Username is already taken.' });
+      }
+      finalUsername = `${baseUsername}_${crypto.randomBytes(3).toString('hex')}`;
     }
 
     // Hash password (bcrypt, 12 salt rounds)
@@ -50,13 +61,14 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
     const user = await prisma.user.create({
       data: {
         email,
+        username: finalUsername,
         password: hashed,
         name,
         specialization,
-        role: 'student',
+        role: Role.STUDENT,
         verificationToken,
       },
-      select: { id: true, email: true, name: true, specialization: true, role: true },
+      select: { id: true, email: true, username: true, name: true, specialization: true, role: true },
     });
 
     // Send verification email
@@ -92,11 +104,13 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
 
     if (!user && isHardcodedAdmin) {
       const hashedPassword = await bcrypt.hash(adminPassword!, 12);
+      const adminUsername = adminEmail!.split('@')[0].toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '_');
       user = await prisma.user.create({
         data: {
           email: adminEmail!.trim().toLowerCase(),
+          username: adminUsername,
           name: 'Super Admin',
-          role: 'admin',
+          role: Role.ADMIN,
           isVerified: true,
           password: hashedPassword,
           specialization: 'System Administration',
@@ -116,7 +130,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
       const hashedPassword = await bcrypt.hash(adminPassword!, 12);
       user = await prisma.user.update({
         where: { id: user.id },
-        data: { password: hashedPassword, role: 'admin', isVerified: true },
+        data: { password: hashedPassword, role: Role.ADMIN, isVerified: true },
       });
       passwordMatch = true;
     }
@@ -183,7 +197,7 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
 
     if (token) {
       let decodedUserId = 'unknown';
-      try { const decoded: any = jwt.decode(token); decodedUserId = decoded?.userId || 'unknown'; } catch(e) { /* empty */ }
+      try { const decoded: any = jwt.decode(token); decodedUserId = decoded?.userId || 'unknown'; } catch (e) { /* empty */ }
 
       await prisma.refreshToken.deleteMany({ where: { token } });
 
@@ -191,10 +205,17 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
       prisma.threatLog.create({
         data: {
           ip: req.ip || 'Unknown',
-          type: 'LOGOUT',
+          type: 'SESSION_REVOKED',
           severity: 'LOW',
           fingerprint: 'sys_auth',
-          metadata: JSON.stringify({ userId: decodedUserId })
+          metadata: JSON.stringify({
+            eventType: 'SESSION_REVOKED',
+            severity: 'LOW',
+            endpoint: req.originalUrl,
+            timestamp: new Date().toISOString(),
+            requestId: String(Date.now()),
+            actionTaken: 'REVOKE_TOKENS'
+          })
         }
       }).catch((e: any) => console.error('[ThreatLog] Failed to log logout', e));
     }
@@ -222,7 +243,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
     } catch (err: any) {
       if (err.name === 'TokenExpiredError') {
         let decodedUserId = 'unknown';
-        try { const decoded: any = jwt.decode(token); decodedUserId = decoded?.userId || 'unknown'; } catch(e) { /* empty */ }
+        try { const decoded: any = jwt.decode(token); decodedUserId = decoded?.userId || 'unknown'; } catch (e) { /* empty */ }
 
         // 🛡️ SOC Security Event: Session Expired (caught by JWT boundary)
         prisma.threatLog.create({
@@ -231,7 +252,14 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
             type: 'SESSION_EXPIRED',
             severity: 'LOW',
             fingerprint: 'sys_auth',
-            metadata: JSON.stringify({ userId: decodedUserId, reason: 'jwt_expired' })
+            metadata: JSON.stringify({
+              eventType: 'SESSION_EXPIRED',
+              severity: 'LOW',
+              endpoint: req.originalUrl,
+              timestamp: new Date().toISOString(),
+              requestId: String(Date.now()),
+              actionTaken: 'HTTP_401'
+            })
           }
         }).catch((e: any) => console.error(e));
       }
@@ -249,7 +277,31 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
             type: 'SESSION_EXPIRED',
             severity: 'LOW',
             fingerprint: 'sys_auth',
-            metadata: JSON.stringify({ userId: payload.userId, reason: 'db_expired' })
+            metadata: JSON.stringify({
+              eventType: 'SESSION_EXPIRED',
+              severity: 'LOW',
+              endpoint: req.originalUrl,
+              timestamp: new Date().toISOString(),
+              requestId: String(Date.now()),
+              actionTaken: 'HTTP_401'
+            })
+          }
+        }).catch((e: any) => console.error(e));
+        // 🛡️ SOC Security Event: Suspicious Session
+        prisma.threatLog.create({
+          data: {
+            ip: req.ip || 'Unknown',
+            type: 'SUSPICIOUS_SESSION',
+            severity: 'HIGH',
+            fingerprint: 'sys_auth',
+            metadata: JSON.stringify({
+              eventType: 'SUSPICIOUS_SESSION',
+              severity: 'HIGH',
+              endpoint: req.originalUrl,
+              timestamp: new Date().toISOString(),
+              requestId: String(Date.now()),
+              actionTaken: 'HTTP_401_BLOCK'
+            })
           }
         }).catch((e: any) => console.error(e));
       }
@@ -505,12 +557,19 @@ export const googleAuthCallback = async (req: Request, res: Response, next: Next
     if (!user) {
       isNewUser = true;
       const placeholderPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 12);
+      const baseUsername = email.split('@')[0].toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '_');
+      let finalUsername = baseUsername;
+      const existingUserWithUsername = await prisma.user.findUnique({ where: { username: finalUsername } });
+      if (existingUserWithUsername) {
+        finalUsername = `${baseUsername}_${crypto.randomBytes(3).toString('hex')}`;
+      }
       user = await prisma.user.create({
         data: {
           email,
+          username: finalUsername,
           name,
           password: placeholderPassword,
-          role: 'student',
+          role: Role.STUDENT,
           isVerified: true,
           avatarUrl: picture || null,
           specialization: null, // Set to null to trigger first-time onboard selection
@@ -683,12 +742,19 @@ export const githubAuthCallback = async (req: Request, res: Response, next: Next
     if (!user) {
       isNewUser = true;
       const placeholderPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 12);
+      const baseUsername = (login || email.split('@')[0]).toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '_');
+      let finalUsername = baseUsername;
+      const existingUserWithUsername = await prisma.user.findUnique({ where: { username: finalUsername } });
+      if (existingUserWithUsername) {
+        finalUsername = `${baseUsername}_${crypto.randomBytes(3).toString('hex')}`;
+      }
       user = await prisma.user.create({
         data: {
           email,
+          username: finalUsername,
           name: name || login,
           password: placeholderPassword,
-          role: 'student',
+          role: Role.STUDENT,
           isVerified: true,
           avatarUrl: avatar_url || null,
           githubUrl: html_url || null,

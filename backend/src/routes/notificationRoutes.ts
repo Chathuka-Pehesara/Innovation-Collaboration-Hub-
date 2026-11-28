@@ -9,6 +9,7 @@ import { authenticate, authorize } from '../middleware/auth';
 
 const router = Router();
 
+// Protect all notification routes with authentication middleware
 router.use(authenticate);
 
 // Routes
@@ -18,3 +19,4 @@ router.put('/:userId/read-all', markAllRead);
 router.post('/trigger', authorize('admin'), triggerNotification);
 
 export default router;
+

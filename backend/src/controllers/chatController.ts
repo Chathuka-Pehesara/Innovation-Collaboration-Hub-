@@ -2,15 +2,17 @@ import { Response, NextFunction } from 'express';
 import * as chatService from '../services/chatService';
 import { AuthRequest } from '../middleware/auth';
 
-const getAuthenticatedUserId = (req: AuthRequest): string | null => {
-  return req.user?.userId || null;
+const getUserId = (req: AuthRequest): string | undefined => {
+  return req.user?.userId;
 };
 
 // GET /chats/team/:teamId/messages
 export const getTeamMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const userId = getAuthenticatedUserId(req);
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
     const { teamId } = req.params;
     const { limit = '50', before } = req.query;
 
@@ -27,8 +29,10 @@ export const getTeamMessages = async (req: AuthRequest, res: Response, next: Nex
 // POST /chats/team/:teamId/messages
 export const sendTeamMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const userId = getAuthenticatedUserId(req);
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
     const { teamId } = req.params;
     const { content } = req.body;
 
@@ -47,8 +51,10 @@ export const sendTeamMessage = async (req: AuthRequest, res: Response, next: Nex
 // GET /chats/dm/:userId/messages
 export const getDMMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const activeUserId = getAuthenticatedUserId(req);
-    if (!activeUserId) return res.status(401).json({ error: 'Unauthorized' });
+    const activeUserId = getUserId(req);
+    if (!activeUserId) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
     const targetUserId = req.params.userId;
     const { limit = '50', before } = req.query;
 
@@ -65,8 +71,10 @@ export const getDMMessages = async (req: AuthRequest, res: Response, next: NextF
 // POST /chats/dm/:userId/messages
 export const sendDMMessage = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const activeUserId = getAuthenticatedUserId(req);
-    if (!activeUserId) return res.status(401).json({ error: 'Unauthorized' });
+    const activeUserId = getUserId(req);
+    if (!activeUserId) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
     const targetUserId = req.params.userId;
     const { content } = req.body;
 
@@ -85,8 +93,10 @@ export const sendDMMessage = async (req: AuthRequest, res: Response, next: NextF
 // POST /chats/:chatId/files
 export const uploadChatFile = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const userId = getAuthenticatedUserId(req);
-    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
     const { chatId } = req.params;
 
     if (!(req as any).file) {
@@ -104,3 +114,4 @@ export const uploadChatFile = async (req: AuthRequest, res: Response, next: Next
     next(error);
   }
 };
+
