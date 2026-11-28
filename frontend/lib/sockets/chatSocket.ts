@@ -1,6 +1,7 @@
 import { io, Socket } from 'socket.io-client';
 import { useChatStore } from '../store/chatStore';
 import { useNotificationStore } from '../store/notificationStore';
+import { useAuthStore } from '../authStore';
 
 let socket: Socket | null = null;
 let pollingInterval: NodeJS.Timeout | null = null;
@@ -13,8 +14,9 @@ const SOCKET_SERVER_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhos
 export const initSocket = (userId: string) => {
   if (socket) return socket;
 
+  const token = useAuthStore.getState().token;
   socket = io(SOCKET_SERVER_URL, {
-    query: { userId },
+    auth: { token },
     autoConnect: true,
     reconnection: true,
     reconnectionAttempts: Infinity,

@@ -40,6 +40,11 @@ function AuthCallbackHandler() {
     const userStr = searchParams.get('user');
     const isNew = searchParams.get('new') === 'true';
 
+    // Immediately strip sensitive OAuth token from browser history/address bar
+    if (typeof window !== 'undefined' && window.location.search) {
+      window.history.replaceState({}, '', '/auth/callback');
+    }
+
     if (token && userStr) {
       try {
         let user;
