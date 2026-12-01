@@ -48,9 +48,9 @@ export default function DashboardLayout({
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Navbar />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-transparent p-6 md:p-8 flex flex-col justify-between gap-12">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-transparent p-6 md:p-8 flex flex-col justify-between gap-10">
           <PageWrapper>{children}</PageWrapper>
-          <Footer />
+          <Footer compact />
         </main>
       </div>
       <MentorChat />

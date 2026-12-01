@@ -4,7 +4,37 @@ import Link from 'next/link';
 import { Github, Twitter, Linkedin, Mail, ArrowRight, Layers } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
 
-export default function Footer() {
+export default function Footer({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <footer className="w-full mt-auto shrink-0 border-t border-slate-200/80 pt-5 pb-2 px-1">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500 font-medium">
+          <span suppressHydrationWarning>
+            &copy; {new Date().getFullYear()} Co Hub. All rights reserved.
+          </span>
+          <Link
+            href="/contributors"
+            className="text-[#0B1F44] font-semibold hover:text-[#2563EB] transition-colors hover:underline underline-offset-4"
+          >
+            Contributors
+          </Link>
+          <Link
+            href="#"
+            className="hover:text-[#0B1F44] transition-colors hover:underline underline-offset-4"
+          >
+            Privacy Policy
+          </Link>
+          <Link
+            href="#"
+            className="hover:text-[#0B1F44] transition-colors hover:underline underline-offset-4"
+          >
+            Terms of Service
+          </Link>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="w-full mt-auto shrink-0 relative bg-[var(--panel-bg)]/80 backdrop-blur-2xl border border-[var(--border-color)] rounded-2xl overflow-hidden shadow-sm transition-all duration-300 group/footer">
       {/* Subtle top border accent */}

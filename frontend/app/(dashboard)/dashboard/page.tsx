@@ -33,11 +33,20 @@ interface DashboardProject {
   category?: { name: string } | null;
 }
 
-const PROJECT_BANNER_GRADIENTS = [
-  'from-[#081632] via-[#0F295C] to-[#1D4ED8]',
-  'from-[#0B1F44] via-[#133A72] to-[#0284C7]',
-  'from-[#091A3A] via-[#1E3A8A] to-[#2563EB]',
+const PROJECT_COVERS = [
+  '/project-cover-1.jpg',
+  '/project-cover-2.jpg',
+  '/project-cover-3.jpg',
 ];
+
+function formatProjectStatus(status: string): { label: string; isOpen: boolean } {
+  const normalized = (status || 'open').toLowerCase();
+  const isOpen = normalized === 'open' || normalized === 'active' || normalized === 'recruiting';
+  const label = normalized
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return { label, isOpen };
+}
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -320,50 +329,88 @@ export default function DashboardPage() {
             </div>
           ) : projects.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {projects.map((project, idx) => (
-                <Link
-                  key={project.id}
-                  href={`/projects/${project.id}`}
-                  className="group rounded-2xl bg-white border border-slate-200/80 hover:border-[#2563EB]/40 shadow-2xs hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
-                >
-                  {/* Visual Top Header */}
-                  <div>
-                    <div
-                      className={`h-28 bg-gradient-to-br ${
-                        PROJECT_BANNER_GRADIENTS[idx % PROJECT_BANNER_GRADIENTS.length]
-                      } p-3.5 flex flex-col justify-between relative overflow-hidden`}
-                    >
-                      <div className="flex items-center justify-between gap-2 relative z-10">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-white backdrop-blur-xs truncate max-w-[115px]">
-                          <FolderGit2 size={11} />
-                          {project.category?.name || 'Project'}
+              {projects.map((project, idx) => {
+                const { label: statusLabel, isOpen } = formatProjectStatus(project.status);
+                const avatarCount = Math.min(Math.max(project.teamSize || 1, 1), 4);
+                return (
+                  <Link
+                    key={project.id}
+                    href={`/projects/${project.id}`}
+                    className="group rounded-2xl bg-white border border-slate-200/80 hover:border-[#2563EB]/40 shadow-xs hover:shadow-md transition-all overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      {/* Cover Image + Floating Status Pill */}
+                      <div className="relative h-32 w-full overflow-hidden bg-[#081632]">
+                        <img
+                          src={PROJECT_COVERS[idx % PROJECT_COVERS.length]}
+                          alt={project.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <span
+                          className={`absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shadow-xs backdrop-blur-xs ${
+                            isOpen
+                              ? 'bg-emerald-50/95 text-emerald-700'
+                              : 'bg-amber-50/95 text-amber-800'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isOpen ? 'bg-emerald-500' : 'bg-amber-500'
+                            }`}
+                          />
+                          {statusLabel}
                         </span>
-                        <StatusBadge status={project.status} />
                       </div>
-                      <div className="absolute -bottom-5 -right-5 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
+
+                      {/* Title & Description */}
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="text-[15.5px] font-bold text-[#0B1F44] group-hover:text-[#2563EB] transition-colors leading-snug line-clamp-2">
+                          {project.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                          {project.description}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="p-4 space-y-2">
-                      <h3 className="text-[15px] font-bold text-[#0B1F44] group-hover:text-[#2563EB] transition-colors line-clamp-1">
-                        {project.title}
-                      </h3>
-                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                        {project.description}
-                      </p>
+                    {/* Footer: Member Avatars + Count + Circular Arrow */}
+                    <div className="px-4 pb-4 pt-2 flex items-center justify-between">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex -space-x-1.5 shrink-0">
+                          {Array.from({ length: avatarCount }).map((_, aIdx) => {
+                            const memberStudent = topStudents[aIdx];
+                            const initial = memberStudent
+                              ? memberStudent.name.charAt(0).toUpperCase()
+                              : project.title.charAt(0).toUpperCase();
+                            const bgColors = [
+                              'bg-[#0B1F44]',
+                              'bg-[#1D4ED8]',
+                              'bg-[#0F295C]',
+                              'bg-[#2563EB]',
+                            ];
+                            return (
+                              <span
+                                key={aIdx}
+                                className={`w-6 h-6 rounded-full ${
+                                  bgColors[aIdx % bgColors.length]
+                                } text-white text-[10px] font-bold flex items-center justify-center border-2 border-white`}
+                              >
+                                {initial}
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <span className="text-xs font-medium text-slate-500 truncate">
+                          {project.teamSize} {project.teamSize === 1 ? 'member' : 'members'}
+                        </span>
+                      </div>
+                      <span className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] group-hover:bg-[#0B1F44] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                        <ArrowRight size={14} />
+                      </span>
                     </div>
-                  </div>
-
-                  {/* Card Footer */}
-                  <div className="px-4 pb-4 pt-2 flex items-center justify-between border-t border-slate-100">
-                    <span className="text-xs font-medium text-slate-500">
-                      {project.teamSize} {project.teamSize === 1 ? 'member' : 'members'}
-                    </span>
-                    <span className="w-7 h-7 rounded-full bg-[#EFF6FF] text-[#2563EB] group-hover:bg-[#0B1F44] group-hover:text-white flex items-center justify-center transition-colors">
-                      <ArrowRight size={13} />
-                    </span>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
