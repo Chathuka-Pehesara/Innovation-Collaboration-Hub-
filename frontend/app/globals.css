@@ -86,11 +86,21 @@ html:not(.dark) {
     font-family: var(--font-display), var(--font-sans), sans-serif !important;
     letter-spacing: -0.025em;
     font-weight: 700;
+  }
+  h1:not(.\!text-white),
+  h2:not(.\!text-white),
+  h3:not(.\!text-white),
+  h4:not(.\!text-white),
+  h5:not(.\!text-white),
+  h6:not(.\!text-white),
+  .font-display:not(.\!text-white) {
     color: var(--text-primary) !important;
   }
   /* Core text color overrides */
-  .text-white {
-    color: var(--text-primary) !important;
+  .bg-\[var\(--accent-primary\)\].text-white,
+  .bg-\[var\(--accent-primary\)\] .text-white,
+  .hover\:bg-\[var\(--accent-primary\)\]:hover.hover\:text-white {
+    color: #FFFFFF !important;
   }
   .text-gray-100 {
     color: var(--text-primary) !important;
@@ -311,11 +321,11 @@ select.glass-input {
 }
 /* Sidebar navigation link effects */
 aside nav a {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
-aside nav a:hover:not(.bg-indigo-600):not(.bg-violet-600) {
-  transform: translateX(6px) !important;
-  color: var(--text-primary) !important;
+aside nav a:hover {
+  transform: translateX(4px);
+  color: #FFFFFF !important;
 }
 /* High-Quality Shimmer animation keyframe */
 @keyframes shimmer-move {

@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import AmbientSparks from "./AmbientSparks";
 
 export default function AutumnBackground({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isLandingPage = pathname === "/";
+  const isPlayground = pathname === "/playground";
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   const { scrollYProgress } = useScroll();
@@ -26,16 +30,44 @@ export default function AutumnBackground({ children }: { children: React.ReactNo
     if (mediaQuery.matches) return;
   }, []);
 
+  if (isLandingPage) {
+    return (
+      <div suppressHydrationWarning className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-b from-[#F8FAFC] via-[#FFFFFF] to-[#EFF6FF]">
+        <div suppressHydrationWarning className="relative z-0">
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  if (!isPlayground) {
+    return (
+      <div suppressHydrationWarning className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-br from-[#F4F7FB] via-[#F8FAFC] to-[#EFF6FF]">
+        <div
+          suppressHydrationWarning
+          className="fixed inset-0 z-[-1] pointer-events-none opacity-60"
+          style={{
+            background:
+              "radial-gradient(circle at 85% 15%, rgba(37, 99, 235, 0.08) 0%, transparent 45%), radial-gradient(circle at 15% 85%, rgba(11, 31, 68, 0.05) 0%, transparent 45%)",
+          }}
+        />
+        <div suppressHydrationWarning className="relative z-0">
+          {children}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div suppressHydrationWarning className="relative min-h-screen w-full overflow-x-hidden">
       {/* 1. Base Layer (Static or Gradient Fallback) */}
-      <div className="fixed inset-0 z-[-3] bg-background" />
+      <div className="fixed inset-0 z-[-3] bg-[#FCF4EB]" />
       
       {/* 2. Parallax Image Layer (Faded for absolute text legibility) */}
       {!prefersReducedMotion ? (
         <motion.div 
           suppressHydrationWarning
-          className="fixed inset-0 z-[-2] bg-cover bg-top bg-no-repeat opacity-[0.15]"
+          className="fixed inset-0 z-[-2] bg-cover bg-top bg-no-repeat opacity-35"
           style={{ 
             backgroundImage: "url('/bg-autumn-light.png')",
           }}
@@ -44,7 +76,7 @@ export default function AutumnBackground({ children }: { children: React.ReactNo
       ) : (
         <div 
           suppressHydrationWarning
-          className="fixed inset-0 z-[-2] bg-cover bg-top bg-no-repeat opacity-[0.15]"
+          className="fixed inset-0 z-[-2] bg-cover bg-top bg-no-repeat opacity-35"
           style={{ backgroundImage: "url('/bg-autumn-light.png')" }}
         />
       )}

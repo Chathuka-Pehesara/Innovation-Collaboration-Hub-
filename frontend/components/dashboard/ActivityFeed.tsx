@@ -142,12 +142,9 @@ export default function ActivityFeed({ items = DEFAULT_ACTIVITIES }: ActivityFee
           <motion.div 
             key={act.id} 
             variants={item}
-            className="flex items-start gap-4 p-4 rounded-2xl bg-[var(--surface-elevated)]/30 border border-[var(--border-color)] hover:border-[var(--accent-primary)]/40 hover:bg-[var(--surface-elevated)]/80 hover:shadow-[0_4px_20px_rgba(0,0,0,0.05)] transition-all duration-300 group relative overflow-hidden"
+            className="flex items-start gap-4 p-4 rounded-xl bg-[#F8FAFC] border border-slate-200/80 hover:border-[#2563EB]/40 hover:bg-white hover:shadow-sm transition-all duration-200 group relative overflow-hidden"
           >
-            {/* Hover Background Sweep */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-primary)]/5 to-transparent -translate-x-[100%] group-hover:translate-x-0 transition-transform duration-500" />
-            
-            <div className={`relative shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-[var(--surface-elevated)]/60 border border-[var(--border-color)] group-hover:border-[var(--accent-primary)]/50 group-hover:scale-105 transition-all duration-300 z-10`}>
+            <div className="relative shrink-0 w-10 h-10 rounded-xl flex items-center justify-center bg-[#EFF6FF] border border-blue-100 text-[#2563EB] group-hover:scale-105 transition-transform duration-200 z-10">
               <div className={`absolute inset-0 rounded-lg bg-gradient-to-br ${act.color} opacity-0 group-hover:opacity-15 transition-opacity duration-300`} />
               <Icon size={18} className="relative z-10 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 stroke-[1.75]" />
             </div>

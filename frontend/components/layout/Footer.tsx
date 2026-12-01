@@ -94,10 +94,6 @@ export default function Footer() {
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Privacy Policy</Link>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>
         </div>
-        <div className="flex items-center gap-2 px-3 py-1 border border-[var(--border-color)] bg-[var(--surface-elevated)]/40 rounded hover:border-[var(--border-hover)] transition-colors">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20 animate-pulse" />
-          <span className="text-[11px] font-mono font-medium tracking-wide text-[var(--text-secondary)] uppercase">All Systems Operational</span>
-        </div>
       </div>
     </div>
   </footer>
