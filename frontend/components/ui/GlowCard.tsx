@@ -53,7 +53,7 @@ export default function GlowCard({ children, className = '', tiltEffect = true, 
   const ambientBackground = useMotionTemplate`
     radial-gradient(
       280px circle at ${mouseX}px ${mouseY}px,
-      rgba(193, 68, 14, 0.06),
+      rgba(37, 99, 235, 0.06),
       transparent 75%
     )
   `;

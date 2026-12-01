@@ -259,7 +259,7 @@ export function LoginForm() {
       {/* Google Button */}
       <motion.div variants={itemVariants} className="relative group rounded-xl">
         {/* Theme-colored hover glowing border background */}
-        <div className="absolute inset-0 bg-gradient-to-r from-amber-500/20 to-orange-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F44]/15 to-[#2563EB]/15 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
 
         <motion.a
           href={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000'}/api/auth/google`}

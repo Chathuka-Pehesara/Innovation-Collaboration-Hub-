@@ -273,15 +273,15 @@ export function RegisterForm() {
                 onClick={() => { setSpecialization(spec); clearError('specialization'); }}
                 className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all duration-200
                             ${isSelected
-                              ? 'bg-[#C1440E]/10 border-[#C1440E] text-[#9F3609] shadow-sm ring-2 ring-[#C1440E]/20'
-                              : 'bg-white border-amber-900/15 text-amber-950/80 hover:border-[#C1440E]/40 hover:bg-amber-50/40'
+                              ? 'bg-[#0B1F44]/10 border-[#2563EB] text-[#0B1F44] shadow-sm ring-2 ring-[#2563EB]/20'
+                              : 'bg-white border-slate-200 text-slate-700 hover:border-[#2563EB]/50 hover:bg-slate-50'
                             }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Icon size={15} strokeWidth={1.75} className={`shrink-0 ${isSelected ? 'text-[#C1440E]' : 'text-amber-900/60'}`} />
+                  <Icon size={15} strokeWidth={1.75} className={`shrink-0 ${isSelected ? 'text-[#2563EB]' : 'text-slate-500'}`} />
                   <span className="truncate">{SPEC_LABELS[spec].label}</span>
                 </span>
-                {isSelected && <Check size={14} strokeWidth={2.5} className="shrink-0 text-[#C1440E]" />}
+                {isSelected && <Check size={14} strokeWidth={2.5} className="shrink-0 text-[#2563EB]" />}
               </button>
             );
           })}
@@ -395,7 +395,7 @@ export function RegisterForm() {
       {/* Google Button */}
       <motion.div variants={itemVariants} className="relative group rounded-xl">
         {/* Theme-colored hover glowing border background */}
-        <div className="absolute inset-0 bg-gradient-to-r from-amber-500/20 to-orange-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F44]/15 to-[#2563EB]/15 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
         
         <motion.a
           href={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000'}/api/auth/google`}
@@ -473,8 +473,8 @@ export function RegisterForm() {
 
       {/* GitHub Button */}
       <motion.div variants={itemVariants} className="relative group rounded-xl">
-        {/* Amber theme glow on hover */}
-        <div className="absolute inset-0 bg-gradient-to-r from-amber-500/20 to-orange-500/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
+        {/* Theme glow on hover */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F44]/15 to-[#2563EB]/15 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
 
         <motion.a
           id="github-register-btn"

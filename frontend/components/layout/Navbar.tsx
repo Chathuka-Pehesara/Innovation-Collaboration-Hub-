@@ -53,7 +53,7 @@ export default function Navbar() {
           </h2>
         ) : (
           <h2 className="text-sm md:text-base font-medium text-[var(--text-secondary)] tracking-wide">
-            Welcome to <span className="text-[var(--text-primary)] font-bold">Innovation Hub</span>
+            Welcome to <span className="text-[var(--text-primary)] font-bold">Co Hub</span>
           </h2>
         )}
       </div>

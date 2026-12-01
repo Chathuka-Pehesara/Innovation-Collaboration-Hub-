@@ -67,16 +67,16 @@ export default function DashboardPage() {
             {isAdmin && (
               <Link
                 href="/admin"
-                className="flex items-center justify-between p-4 rounded-xl bg-[var(--surface-elevated)]/40 border border-orange-500/30 hover:border-orange-500/60 transition-all duration-300 text-sm font-semibold group relative overflow-hidden"
+                className="flex items-center justify-between p-4 rounded-xl bg-[var(--surface-elevated)]/40 border border-[#2563EB]/30 hover:border-[#2563EB]/60 transition-all duration-300 text-sm font-semibold group relative overflow-hidden"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#2563EB]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <span className="flex items-center gap-3 relative z-10 text-[var(--text-primary)] font-semibold">
-                  <span className="p-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-orange-400">
+                  <span className="p-2 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/20 text-[#2563EB]">
                     <Shield size={18} />
                   </span> 
                   Admin Control Portal
                 </span>
-                <span className="text-orange-400 group-hover:translate-x-1.5 transition-transform duration-300 relative z-10 font-bold">&rarr;</span>
+                <span className="text-[#2563EB] group-hover:translate-x-1.5 transition-transform duration-300 relative z-10 font-bold">&rarr;</span>
               </Link>
             )}
 

@@ -147,7 +147,7 @@ export default function Sidebar() {
             </div>
             {!isCollapsed && (
               <>
-                <span className="text-[10px] text-[var(--text-secondary)] font-medium">Campus Innovation Hub v1.0.0</span>
+                <span className="text-[10px] text-[var(--text-secondary)] font-medium">Co Hub v1.0.0</span>
                 <span className="text-[10px] text-[var(--text-secondary)] opacity-60">Crafted by OPMS Team</span>
               </>
             )}

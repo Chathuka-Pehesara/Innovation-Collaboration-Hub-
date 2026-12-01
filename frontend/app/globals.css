@@ -2,56 +2,62 @@
 @tailwind components;
 @tailwind utilities;
 :root {
-  --background: #2D2018;          /* Soft, warm autumn brown (lighter than before) */
-  --panel-bg: #3A281E;            /* Elevated background */
-  --card-bg: #473125;             /* Surface cards background */
-  --surface-elevated: #5C4031;    /* Dialogs/popups/active inputs */
-  --foreground: #FFF9F2;          /* Brighter cream white */
+  --background: #070D1A;          /* Deep Co Hub Midnight Navy */
+  --panel-bg: #0D172B;            /* Elevated Navy Panel */
+  --card-bg: #12203B;             /* Surface Navy Cards */
+  --surface-elevated: #1A2C4E;    /* Dialogs/popups/active inputs */
+  --foreground: #F8FAFC;          /* Crisp Ice White */
   
   --text-primary: #FFFFFF;        /* Pure white for maximum clarity */
-  --text-secondary: #E3D1C5;      /* Brighter secondary text */
-  --border-color: rgba(255, 243, 224, 0.12);
-  --border-hover: rgba(193, 68, 14, 0.5); 
+  --text-secondary: #CBD5E1;      /* Cool slate secondary text */
+  --border-color: rgba(148, 163, 184, 0.16);
+  --border-hover: rgba(59, 130, 246, 0.5); 
   
-  /* Primary Accent: Burnt Orange */
-  --accent-primary: #C1440E;
-  --accent-primary-hover: #9F3609;
-  --accent-primary-glow: rgba(193, 68, 14, 0.25);
+  /* Primary Accent: Co Hub Navy / Cobalt */
+  --accent-primary: #2563EB;
+  --accent-primary-hover: #1D4ED8;
+  --accent-primary-glow: rgba(37, 99, 235, 0.25);
   
-  /* Secondary Accent: Golden Amber */
-  --accent-secondary: #E8A03C;
-  --accent-secondary-glow: rgba(232, 160, 60, 0.2);
+  /* Secondary Accent: Steel / Sky Blue */
+  --accent-secondary: #38BDF8;
+  --accent-secondary-glow: rgba(56, 189, 248, 0.2);
+
+  /* Tertiary Accent: Slate Blue */
+  --accent-tertiary: #64748B;
   
   /* Ambient gradient mesh */
-  --gradient-mesh-1: radial-gradient(circle at 10% 20%, rgba(193, 68, 14, 0.15) 0%, transparent 45%);
-  --gradient-mesh-2: radial-gradient(circle at 90% 80%, rgba(232, 160, 60, 0.12) 0%, transparent 45%);
-  --accent-glow: rgba(193, 68, 14, 0.35);
+  --gradient-mesh-1: radial-gradient(circle at 10% 20%, rgba(37, 99, 235, 0.15) 0%, transparent 45%);
+  --gradient-mesh-2: radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.12) 0%, transparent 45%);
+  --accent-glow: rgba(37, 99, 235, 0.35);
   color-scheme: dark;
 }
 html:not(.dark) {
-  --background: #FCF4EB;          /* Cleaner, brighter cream background */
+  --background: #F8FAFC;          /* Clean Ice White */
   --panel-bg: #FFFFFF;            /* Pure white for maximum panel contrast */
-  --card-bg: #FDF8F3;             /* Very soft warm tint for cards */
-  --surface-elevated: #F5EAE0;    /* Distinct active state */
-  --foreground: #2C1E16;          /* Stronger, clearer dark brown text */
+  --card-bg: #F1F5F9;             /* Soft cool slate tint for cards */
+  --surface-elevated: #E2E8F0;    /* Distinct active state */
+  --foreground: #0B1F44;          /* Co Hub Deep Navy text */
   
-  --text-primary: #1A110D;        /* Almost black autumn tint for ultimate readability */
-  --text-secondary: #5C4233;      /* Darker secondary text for better contrast */
-  --border-color: rgba(44, 30, 22, 0.1);
-  --border-hover: rgba(193, 68, 14, 0.4);
+  --text-primary: #0B1F44;        /* Co Hub Deep Navy for ultimate readability */
+  --text-secondary: #475569;      /* Cool slate secondary text */
+  --border-color: rgba(11, 31, 68, 0.12);
+  --border-hover: rgba(37, 99, 235, 0.45);
   
-  /* Primary Accent: Rust Red */
-  --accent-primary: #A63F19;      /* Slightly brighter rust for visibility */
-  --accent-primary-hover: #8B3211;
-  --accent-primary-glow: rgba(166, 63, 25, 0.15);
+  /* Primary Accent: Co Hub Deep Navy */
+  --accent-primary: #0B1F44;
+  --accent-primary-hover: #16336B;
+  --accent-primary-glow: rgba(11, 31, 68, 0.15);
   
-  /* Secondary Accent: Amber Gold */
-  --accent-secondary: #D97706;
-  --accent-secondary-glow: rgba(217, 119, 6, 0.15);
+  /* Secondary Accent: Cobalt Blue */
+  --accent-secondary: #2563EB;
+  --accent-secondary-glow: rgba(37, 99, 235, 0.15);
+
+  /* Tertiary Accent: Cool Slate */
+  --accent-tertiary: #475569;
   
-  --gradient-mesh-1: radial-gradient(circle at 10% 20%, rgba(166, 63, 25, 0.08) 0%, transparent 45%);
-  --gradient-mesh-2: radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.08) 0%, transparent 45%);
-  --accent-glow: rgba(166, 63, 25, 0.2);
+  --gradient-mesh-1: radial-gradient(circle at 10% 20%, rgba(11, 31, 68, 0.06) 0%, transparent 45%);
+  --gradient-mesh-2: radial-gradient(circle at 90% 80%, rgba(37, 99, 235, 0.08) 0%, transparent 45%);
+  --accent-glow: rgba(37, 99, 235, 0.2);
   color-scheme: light;
 }
 @layer base {
@@ -207,13 +213,13 @@ h3.lv-srvc, .lv-srvc {
   pointer-events: none;
 }
 .glass-card:hover {
-  background: rgba(255, 255, 255, 0.6);
-  border-color: rgba(139, 58, 31, 0.3);
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(37, 99, 235, 0.3);
   transform: translateY(-4px);
   box-shadow: 
-    0 15px 30px -5px rgba(0, 0, 0, 0.1), 
-    0 0 30px -10px rgba(139, 58, 31, 0.2),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.5);
+    0 15px 30px -5px rgba(11, 31, 68, 0.08), 
+    0 0 25px -10px rgba(37, 99, 235, 0.18),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
 }
 /* Spotlight Glowing Border effect using mouse coordinates */
 .spotlight-card {
@@ -366,9 +372,9 @@ aside nav a:hover:not(.bg-indigo-600):not(.bg-violet-600) {
     box-shadow: none !important;
   }
 }
-/* Auth pages specific theme color overrides */
+/* Auth pages specific theme color overrides (Co Hub Navy + Cobalt + Slate) */
 .auth-page {
-  color: #3F1C0F !important;
+  color: #0B1F44 !important;
 }
 .auth-page h1,
 .auth-page h2,
@@ -377,33 +383,33 @@ aside nav a:hover:not(.bg-indigo-600):not(.bg-violet-600) {
 .auth-page h5,
 .auth-page h6,
 .auth-page .font-display {
-  color: #3F1C0F !important;
+  color: #0B1F44 !important;
 }
 .auth-page label {
-  color: #5C2D1F !important;
+  color: #1E3A5F !important;
   font-weight: 600 !important;
 }
 .auth-page input {
   background-color: #FFFFFF !important;
-  color: #1C0F08 !important;
-  border-color: rgba(92, 45, 31, 0.18) !important;
+  color: #0B1F44 !important;
+  border-color: rgba(11, 31, 68, 0.18) !important;
 }
 .auth-page input::placeholder {
-  color: rgba(92, 45, 31, 0.4) !important;
+  color: rgba(71, 85, 105, 0.55) !important;
 }
 .auth-page input:focus {
-  border-color: #702224 !important;
-  box-shadow: 0 0 0 3px rgba(112, 34, 36, 0.15) !important;
+  border-color: #2563EB !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important;
 }
 .auth-page p {
-  color: #5C2D1F;
+  color: #475569;
 }
 .auth-page a:not(.no-underline) {
-  color: #A83220 !important;
+  color: #1D4ED8 !important;
   font-weight: 600 !important;
 }
 .auth-page a:not(.no-underline):hover {
-  color: #702224 !important;
+  color: #0B1F44 !important;
   text-decoration: underline !important;
 }
 /* Ensure browser autocomplete / autofill stays white with dark text */
@@ -411,7 +417,7 @@ aside nav a:hover:not(.bg-indigo-600):not(.bg-violet-600) {
 .auth-page input:-webkit-autofill:hover, 
 .auth-page input:-webkit-autofill:focus,
 .auth-page input:-webkit-autofill:active {
-  -webkit-text-fill-color: #1C0F08 !important;
+  -webkit-text-fill-color: #0B1F44 !important;
   -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
   box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
   transition: background-color 5000s ease-in-out 0s;

@@ -92,8 +92,8 @@ export default function Logo({
         <motion.div
           className="absolute inset-0 rounded-xl bg-gradient-to-tr from-accent-primary to-accent-secondary blur-md pointer-events-none"
           style={{
-            // Fallback colors matching the theme in case custom tailwind config is resolved dynamically
-            background: 'linear-gradient(135deg, var(--accent-primary, #B23220) 0%, var(--accent-secondary, #F59E0B) 100%)',
+            // Fallback colors matching the Co Hub logo palette
+            background: 'linear-gradient(135deg, var(--accent-primary, #0B1F44) 0%, var(--accent-secondary, #2563EB) 100%)',
           }}
           variants={glowVariants}
         />
@@ -107,7 +107,7 @@ export default function Logo({
           <div className="relative w-full h-full flex items-center justify-center">
             <Image
               src={logoImg}
-              alt="Innovation Hub Logo"
+              alt="Co Hub Logo"
               width={size * 1.5}
               height={size * 1.5}
               priority
@@ -126,10 +126,10 @@ export default function Logo({
       {withText && (
         <span
           className={`font-bold tracking-tight font-display ${
-            textClassName || 'text-lg bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent'
+            textClassName || 'text-lg bg-gradient-to-r from-[#0B1F44] to-[#2563EB] bg-clip-text text-transparent'
           }`}
         >
-          Innovation Hub
+          Co Hub
         </span>
       )}
     </div>

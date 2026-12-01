@@ -18,7 +18,7 @@ export default function Footer() {
             <Link href="/" className="inline-flex items-center gap-3 group">
               <Logo size={42} />
               <span className="text-[var(--text-primary)] font-extrabold font-display text-2xl tracking-tight">
-                Innovation Hub
+                Co Hub
               </span>
             </Link>
             <p className="text-[var(--text-secondary)] text-sm max-w-md leading-relaxed pr-4">
@@ -89,7 +89,7 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="pt-5 border-t border-[var(--border-color)] flex flex-col md:flex-row justify-between items-center gap-4 relative z-10">
         <div className="flex flex-wrap justify-center gap-5 text-xs text-[var(--text-secondary)] font-medium">
-          <span suppressHydrationWarning>&copy; {new Date().getFullYear()} Innovation Hub. All rights reserved.</span>
+          <span suppressHydrationWarning>&copy; {new Date().getFullYear()} Co Hub. All rights reserved.</span>
           <Link href="/contributors" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4 text-[var(--accent-primary)] font-semibold">Contributors</Link>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Privacy Policy</Link>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>

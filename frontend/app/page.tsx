@@ -22,9 +22,9 @@ export default function LandingPage() {
 
   const itemVariants = {
     hidden: { opacity: 0, y: 20, scale: 0.98 },
-    show: { 
-      opacity: 1, 
-      y: 0, 
+    show: {
+      opacity: 1,
+      y: 0,
       scale: 1,
       transition: { type: 'spring', stiffness: 180, damping: 20 }
     },
@@ -54,37 +54,36 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <motion.section 
+      <motion.section
         variants={containerVariants}
         initial="hidden"
         animate="show"
         className="relative z-10 max-w-5xl w-full mx-auto px-6 py-16 text-center my-auto"
       >
-        <motion.div 
+        <motion.div
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/50 border border-black/10 mb-8 backdrop-blur-md shadow-sm"
         >
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
           <span className="text-gray-700 text-xs font-bold tracking-wide uppercase">Collaborate & Innovate</span>
         </motion.div>
 
-        <motion.h1 
+        <motion.h1
           variants={itemVariants}
-          className="text-5xl md:text-6xl font-extrabold tracking-tight text-gray-900 mb-6 leading-tight font-display"
+          className="text-5xl md:text-6xl font-extrabold tracking-tight text-[#0B1F44] mb-6 leading-tight font-display"
         >
           Where Big Ideas Find Their{' '}
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-600 to-amber-700 filter drop-shadow-sm">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#0B1F44] via-[#1D4ED8] to-[#3B82F6] filter drop-shadow-sm">
             Perfect Teams
           </span>
         </motion.h1>
 
-        <motion.p 
+        <motion.p
           variants={itemVariants}
           className="text-gray-600 font-medium text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
         >
           Launch campus initiatives, assemble multidisciplinary squads with AI skills compatibility, and build tomorrow's solutions together.
         </motion.p>
 
-        <motion.div 
+        <motion.div
           variants={itemVariants}
           className="flex flex-col sm:flex-row gap-4 justify-center items-center"
         >
@@ -101,7 +100,7 @@ export default function LandingPage() {
         </motion.div>
 
         {/* Feature Highlights Grid */}
-        <motion.div 
+        <motion.div
           variants={containerVariants}
           initial="hidden"
           whileInView="show"
@@ -111,11 +110,11 @@ export default function LandingPage() {
           <motion.div variants={itemVariants}>
             <GlowCard className="p-6 h-full flex flex-col justify-between">
               <div>
-                <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 mb-4">
+                <div className="w-10 h-10 rounded-lg bg-[#0B1F44]/10 border border-[#0B1F44]/20 flex items-center justify-center text-[#0B1F44] mb-4">
                   <Users size={20} strokeWidth={1.75} />
                 </div>
-                <h3 className="text-gray-900 font-bold text-lg mb-2 font-display">AI-Powered Team Up</h3>
-                <p className="text-gray-600 text-sm leading-relaxed">
+                <h3 className="text-[#0B1F44] font-bold text-lg mb-2 font-display">AI-Powered Team Up</h3>
+                <p className="text-slate-600 text-sm leading-relaxed">
                   Find partners automatically based on technical expertise, proficiency synergy, and role compatibility.
                 </p>
               </div>
@@ -125,11 +124,11 @@ export default function LandingPage() {
           <motion.div variants={itemVariants}>
             <GlowCard className="p-6 h-full flex flex-col justify-between">
               <div>
-                <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 mb-4">
+                <div className="w-10 h-10 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/20 flex items-center justify-center text-[#1D4ED8] mb-4">
                   <Lightbulb size={20} strokeWidth={1.75} />
                 </div>
-                <h3 className="text-gray-900 font-bold text-lg mb-2 font-display">Idea Evaluator</h3>
-                <p className="text-gray-600 text-sm leading-relaxed">
+                <h3 className="text-[#0B1F44] font-bold text-lg mb-2 font-display">Idea Evaluator</h3>
+                <p className="text-slate-600 text-sm leading-relaxed">
                   Get immediate structured feedback, domain breakdown, and technical skill list recommendations from LLMs.
                 </p>
               </div>
@@ -139,11 +138,11 @@ export default function LandingPage() {
           <motion.div variants={itemVariants}>
             <GlowCard className="p-6 h-full flex flex-col justify-between">
               <div>
-                <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-800 mb-4">
+                <div className="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 mb-4">
                   <MessageSquare size={20} strokeWidth={1.75} />
                 </div>
-                <h3 className="text-gray-900 font-bold text-lg mb-2 font-display">AI Mentorship</h3>
-                <p className="text-gray-600 text-sm leading-relaxed">
+                <h3 className="text-[#0B1F44] font-bold text-lg mb-2 font-display">AI Mentorship</h3>
+                <p className="text-slate-600 text-sm leading-relaxed">
                   Stuck on architectural flow or server details? Chat with custom virtual mentors specialized in engineering.
                 </p>
               </div>
