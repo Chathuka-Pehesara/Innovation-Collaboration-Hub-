@@ -47,7 +47,7 @@ export default function NewProjectPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-4xl mx-auto">
       {toastMsg && (
         <Toast
           message={toastMsg}
@@ -56,12 +56,16 @@ export default function NewProjectPage() {
         />
       )}
 
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">Create New Project</h1>
-        <p className="text-gray-400 text-sm">Start a new collaborative workspace and utilize our AI Assistants.</p>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl font-extrabold text-[#0B1F44] tracking-tight font-display">
+          Create New Project
+        </h1>
+        <p className="text-slate-500 text-sm">
+          Start a new collaborative workspace and utilize our AI Assistants.
+        </p>
       </div>
 
-      <div className="glass-panel p-8 rounded-2xl">
+      <div className="bg-white border border-slate-200/80 p-6 md:p-9 rounded-3xl shadow-sm">
         <ProjectForm
           onSubmit={handleCreateProject}
           isSubmitting={isSubmitting}

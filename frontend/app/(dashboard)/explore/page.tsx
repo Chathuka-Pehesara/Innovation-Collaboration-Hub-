@@ -6,6 +6,7 @@ import { evaluateIdeaApi, IdeaEvaluationResponse } from '@/lib/api/aiApi';
 import IdeaEvaluator from '@/components/ai/IdeaEvaluator';
 import StatusBadge from '@/components/StatusBadge';
 import Toast from '@/components/Toast';
+import CustomSelect from '@/components/ui/CustomSelect';
 import Link from 'next/link';
 import { ArrowRight, Sparkles, Plus } from 'lucide-react';
 
@@ -218,29 +219,35 @@ export default function ExplorePage() {
               className="w-full rounded-xl bg-white border border-slate-200/90 text-sm text-[#0B1F44] placeholder:text-slate-400 px-4 py-2.5 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 shadow-2xs"
             />
           </div>
-          <select
+          <CustomSelect
             value={selectedCategory}
-            onChange={handleCategoryChange}
-            className="rounded-xl bg-white border border-slate-200/90 text-sm text-[#0B1F44] px-4 py-2.5 w-full md:w-48 cursor-pointer focus:outline-none focus:border-[#2563EB] shadow-2xs"
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-          <select
+            onChange={(val) => {
+              setSelectedCategory(val);
+              setPage(1);
+            }}
+            placeholder="All Categories"
+            className="w-full md:w-52"
+            options={[
+              { value: '', label: 'All Categories' },
+              ...categories.map((cat) => ({ value: cat.id, label: cat.name })),
+            ]}
+          />
+          <CustomSelect
             value={selectedStatus}
-            onChange={handleStatusChange}
-            className="rounded-xl bg-white border border-slate-200/90 text-sm text-[#0B1F44] px-4 py-2.5 w-full md:w-48 cursor-pointer focus:outline-none focus:border-[#2563EB] shadow-2xs"
-          >
-            <option value="">All Statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="OPEN">Open</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="COMPLETED">Completed</option>
-          </select>
+            onChange={(val) => {
+              setSelectedStatus(val);
+              setPage(1);
+            }}
+            placeholder="All Statuses"
+            className="w-full md:w-48"
+            options={[
+              { value: '', label: 'All Statuses' },
+              { value: 'DRAFT', label: 'Draft' },
+              { value: 'OPEN', label: 'Open' },
+              { value: 'IN_PROGRESS', label: 'In Progress' },
+              { value: 'COMPLETED', label: 'Completed' },
+            ]}
+          />
         </div>
       </div>
 

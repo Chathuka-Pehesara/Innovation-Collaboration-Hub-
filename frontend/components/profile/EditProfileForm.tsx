@@ -13,6 +13,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Profile, updateProfile } from '@/lib/api/profileApi';
 import Toast from '@/components/Toast';
+import CustomSelect from '@/components/ui/CustomSelect';
 
 const editProfileSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters').max(80),
@@ -41,6 +42,8 @@ export default function EditProfileForm({ profile, userId, onSuccess }: EditProf
     handleSubmit,
     formState: { errors },
     reset,
+    watch,
+    setValue,
   } = useForm<EditProfileInput>({
     resolver: zodResolver(editProfileSchema),
     defaultValues: {
@@ -70,52 +73,59 @@ export default function EditProfileForm({ profile, userId, onSuccess }: EditProf
   };
 
   return (
-    <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-orange-200/50 p-6 shadow-sm">
+    <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      <h2 className="text-xl font-bold text-orange-950 mb-6">Edit Profile</h2>
+      <h2 className="text-xl font-bold text-[#0B1F44] mb-6 font-display">Edit Profile</h2>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Name */}
         <div>
-          <label className="block text-sm font-bold text-orange-950 mb-1">Name</label>
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Name</label>
           <input
             {...register('name')}
             type="text"
-            className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
+            className="w-full glass-input px-4 py-3 text-sm"
             placeholder="Enter your name"
           />
-          {errors.name && <p className="text-red-600 text-xs font-bold mt-1.5">{errors.name.message}</p>}
+          {errors.name && <p className="text-red-500 text-xs font-medium mt-1.5">{errors.name.message}</p>}
         </div>
 
         {/* Bio */}
         <div>
-          <label className="block text-sm font-bold text-orange-950 mb-1">Bio</label>
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Bio</label>
           <textarea
             {...register('bio')}
             rows={4}
-            className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
+            className="w-full glass-input px-4 py-3 text-sm resize-none"
             placeholder="Tell us about yourself (max 500 characters)"
           />
-          {errors.bio && <p className="text-red-600 text-xs font-bold mt-1.5">{errors.bio.message}</p>}
+          {errors.bio && <p className="text-red-500 text-xs font-medium mt-1.5">{errors.bio.message}</p>}
         </div>
 
         {/* Specialization */}
         <div>
-          <label className="block text-sm font-bold text-orange-950 mb-1">Specialization</label>
-          <select
-            {...register('specialization')}
-            className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium shadow-sm transition-shadow"
-          >
-            <option value="">Select a specialization</option>
-            <option value="AI">AI</option>
-            <option value="IT">IT</option>
-            <option value="Cybersecurity">Cybersecurity</option>
-            <option value="Networking">Networking</option>
-            <option value="Other">Other</option>
-          </select>
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Specialization</label>
+          <CustomSelect
+            value={watch('specialization') || ''}
+            onChange={(val) =>
+              setValue('specialization', (val || undefined) as EditProfileInput['specialization'], {
+                shouldValidate: true,
+              })
+            }
+            placeholder="Select a specialization"
+            hasError={Boolean(errors.specialization)}
+            options={[
+              { value: '', label: 'Select a specialization' },
+              { value: 'AI', label: 'AI' },
+              { value: 'IT', label: 'IT' },
+              { value: 'Cybersecurity', label: 'Cybersecurity' },
+              { value: 'Networking', label: 'Networking' },
+              { value: 'Other', label: 'Other' },
+            ]}
+          />
           {errors.specialization && (
-            <p className="text-red-600 text-xs font-bold mt-1.5">{errors.specialization.message}</p>
+            <p className="text-red-500 text-xs font-medium mt-1.5">{errors.specialization.message}</p>
           )}
         </div>
 
@@ -123,67 +133,67 @@ export default function EditProfileForm({ profile, userId, onSuccess }: EditProf
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           {/* GitHub */}
           <div>
-            <label className="block text-sm font-bold text-orange-950 mb-1">GitHub URL</label>
+            <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">GitHub URL</label>
             <input
               {...register('githubUrl')}
               type="url"
-              className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
+              className="w-full glass-input px-4 py-3 text-sm"
               placeholder="https://github.com/..."
             />
             {errors.githubUrl && (
-              <p className="text-red-600 text-xs font-bold mt-1.5">{errors.githubUrl.message}</p>
+              <p className="text-red-500 text-xs font-medium mt-1.5">{errors.githubUrl.message}</p>
             )}
           </div>
 
           {/* LinkedIn */}
           <div>
-            <label className="block text-sm font-bold text-orange-950 mb-1">LinkedIn URL</label>
+            <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">LinkedIn URL</label>
             <input
               {...register('linkedinUrl')}
               type="url"
-              className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
+              className="w-full glass-input px-4 py-3 text-sm"
               placeholder="https://linkedin.com/..."
             />
             {errors.linkedinUrl && (
-              <p className="text-red-600 text-xs font-bold mt-1.5">{errors.linkedinUrl.message}</p>
+              <p className="text-red-500 text-xs font-medium mt-1.5">{errors.linkedinUrl.message}</p>
             )}
           </div>
 
           {/* Portfolio */}
           <div>
-            <label className="block text-sm font-bold text-orange-950 mb-1">Portfolio URL</label>
+            <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Portfolio URL</label>
             <input
               {...register('portfolioUrl')}
               type="url"
-              className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
+              className="w-full glass-input px-4 py-3 text-sm"
               placeholder="https://..."
             />
             {errors.portfolioUrl && (
-              <p className="text-red-600 text-xs font-bold mt-1.5">{errors.portfolioUrl.message}</p>
+              <p className="text-red-500 text-xs font-medium mt-1.5">{errors.portfolioUrl.message}</p>
             )}
           </div>
 
           {/* Twitter */}
           <div>
-            <label className="block text-sm font-bold text-orange-950 mb-1">Twitter URL</label>
+            <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Twitter URL</label>
             <input
               {...register('twitterUrl')}
               type="url"
-              className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
+              className="w-full glass-input px-4 py-3 text-sm"
               placeholder="https://twitter.com/..."
             />
             {errors.twitterUrl && (
-              <p className="text-red-600 text-xs font-bold mt-1.5">{errors.twitterUrl.message}</p>
+              <p className="text-red-500 text-xs font-medium mt-1.5">{errors.twitterUrl.message}</p>
             )}
           </div>
         </div>
 
         {/* Submit Button */}
-        <div className="pt-4 border-t border-orange-200/50">
+        <div className="pt-5 border-t border-slate-200/80 flex justify-end">
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-orange-500/25 transition-all disabled:opacity-50"
+            className="w-full sm:w-auto px-8 py-3 btn-primary text-sm disabled:opacity-50 disabled:hover:translate-y-0"
           >
             {isLoading ? 'Saving...' : 'Save Changes'}
           </button>

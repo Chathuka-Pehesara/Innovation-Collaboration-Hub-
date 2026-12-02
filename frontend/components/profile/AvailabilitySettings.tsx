@@ -71,18 +71,18 @@ export default function AvailabilitySettings({
   };
 
   return (
-    <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-orange-200/50 p-6 shadow-sm">
+    <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-sm">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      <h2 className="text-xl font-bold text-orange-950 mb-6">Availability Settings</h2>
+      <h2 className="text-xl font-bold text-[#0B1F44] mb-6 font-display">Availability Settings</h2>
 
       <div className="space-y-6">
         {/* Available Hours Section */}
         <div>
-          <label className="block text-sm font-bold text-orange-950 mb-3">
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">
             Weekly Available Hours
           </label>
-          <p className="text-xs text-orange-900/60 font-bold mb-3">
+          <p className="text-xs text-slate-500 mb-3">
             How many hours per week are you available for collaboration?
           </p>
 
@@ -91,11 +91,12 @@ export default function AvailabilitySettings({
             {[0, 5, 10, 15, 20, 30, 40].map((hours) => (
               <button
                 key={hours}
+                type="button"
                 onClick={() => handleQuickSelect(hours)}
-                className={`px-3 py-1.5 rounded-xl text-sm font-bold transition-all ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${
                   availableHours === hours
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-md shadow-orange-500/20'
-                    : 'bg-white/80 text-orange-950/70 border border-orange-200 hover:border-orange-400 hover:bg-orange-50'
+                    ? 'bg-[#0B1F44] text-white shadow-sm'
+                    : 'bg-slate-100 text-[#0B1F44] border border-slate-200 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
                 }`}
               >
                 {hours}h
@@ -111,39 +112,41 @@ export default function AvailabilitySettings({
               max="168"
               value={availableHours}
               onChange={(e) => setAvailableHours(Math.max(0, Math.min(168, parseInt(e.target.value) || 0)))}
-              className="flex-1 px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium shadow-sm transition-shadow"
+              className="flex-1 glass-input px-4 py-3 text-sm"
             />
-            <span className="text-orange-900/60 font-bold text-sm">hours/week</span>
+            <span className="text-slate-500 font-semibold text-xs">hours/week</span>
           </div>
 
-          <p className="text-xs text-orange-700/80 font-semibold mt-2">
+          <p className="text-xs text-slate-500 mt-2">
             Maximum: 168 hours (full week). Set to 0 if not currently available.
           </p>
         </div>
 
         {/* Available Days Section */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="block text-sm font-bold text-orange-950">
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-sm font-semibold text-[#0B1F44]">
               Available Days
             </label>
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={selectAllDays}
-                className="text-xs text-orange-600 font-bold hover:text-orange-700 transition"
+                className="text-xs text-[#2563EB] font-semibold hover:text-[#0B1F44] transition-colors cursor-pointer"
               >
                 Select All
               </button>
               <button
+                type="button"
                 onClick={clearAllDays}
-                className="text-xs text-orange-400 font-bold hover:text-orange-500 transition"
+                className="text-xs text-slate-500 font-semibold hover:text-[#0B1F44] transition-colors cursor-pointer"
               >
                 Clear
               </button>
             </div>
           </div>
 
-          <p className="text-xs text-orange-900/60 font-bold mb-3">
+          <p className="text-xs text-slate-500 mb-3">
             Which days of the week are you typically available?
           </p>
 
@@ -152,11 +155,12 @@ export default function AvailabilitySettings({
             {DAYS_OF_WEEK.map((day) => (
               <button
                 key={day}
+                type="button"
                 onClick={() => toggleDay(day)}
-                className={`py-2 px-3 rounded-xl font-bold transition-all text-sm ${
+                className={`py-2.5 px-3 rounded-full font-semibold transition-all duration-200 text-xs cursor-pointer hover:-translate-y-0.5 ${
                   selectedDays.includes(day)
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white shadow-md shadow-orange-500/20'
-                    : 'bg-white/80 text-orange-950/70 border border-orange-200 hover:border-orange-400 hover:bg-orange-50'
+                    ? 'bg-[#0B1F44] text-white shadow-sm'
+                    : 'bg-slate-100 text-[#0B1F44] border border-slate-200 hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
                 }`}
               >
                 {day.substring(0, 3)}
@@ -166,8 +170,8 @@ export default function AvailabilitySettings({
 
           {/* Full Day Names Display */}
           {selectedDays.length > 0 && (
-            <div className="mt-4 p-3 bg-gradient-to-br from-orange-50/80 to-amber-50/80 border border-orange-200/60 rounded-xl shadow-inner">
-              <p className="text-sm text-orange-950 font-medium">
+            <div className="mt-4 p-3.5 bg-[#EFF6FF]/70 border border-blue-200/70 rounded-2xl">
+              <p className="text-xs text-[#0B1F44] font-medium">
                 <span className="font-bold">Available:</span> {selectedDays.join(', ')}
               </p>
             </div>
@@ -175,10 +179,10 @@ export default function AvailabilitySettings({
         </div>
 
         {/* Summary */}
-        <div className="p-4 bg-orange-100/50 border border-orange-200/60 rounded-xl">
-          <p className="text-sm text-orange-950 font-medium">
-            <strong className="font-black">Summary:</strong> You're available{' '}
-            <span className="font-bold text-orange-700">{availableHours > 0 ? `${availableHours} hours per week` : 'for limited collaboration'}</span>{' '}
+        <div className="p-4 bg-[#F8FAFC] border border-slate-200/80 rounded-2xl">
+          <p className="text-xs text-slate-600 font-medium">
+            <strong className="font-bold text-[#0B1F44]">Summary:</strong> You&apos;re available{' '}
+            <span className="font-bold text-[#2563EB]">{availableHours > 0 ? `${availableHours} hours per week` : 'for limited collaboration'}</span>{' '}
             {selectedDays.length > 0
               ? `on ${selectedDays.length === 7 ? 'any day' : selectedDays.length + ' days'}`
               : 'with no specific days selected'}
@@ -187,11 +191,12 @@ export default function AvailabilitySettings({
         </div>
 
         {/* Save Button */}
-        <div className="pt-2">
+        <div className="pt-2 flex justify-end">
           <button
+            type="button"
             onClick={handleSave}
             disabled={isLoading}
-            className="w-full bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-orange-500/25 transition-all disabled:opacity-50"
+            className="w-full sm:w-auto px-8 py-3 btn-primary text-sm disabled:opacity-50 disabled:hover:translate-y-0"
           >
             {isLoading ? 'Saving...' : 'Save Availability'}
           </button>

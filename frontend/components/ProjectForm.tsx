@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { getCategories } from '@/lib/api';
 import { generateDescriptionApi, refineDescriptionApi } from '@/lib/api/aiApi';
 import TagInput from './TagInput';
+import CustomSelect from './ui/CustomSelect';
+import { PenLine, SlidersHorizontal, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export interface ProjectInitialData {
   title?: string;
@@ -83,10 +85,10 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
       if (res.suggested_skills && res.suggested_skills.length > 0) {
         setSkillsInput(prev => Array.from(new Set([...prev, ...res.suggested_skills])));
       }
-      setAiMessage('✨ AI description drafted successfully!');
+      setAiMessage('AI description drafted successfully.');
     } catch (err) {
       console.error(err);
-      setAiMessage('❌ Failed to generate AI draft.');
+      setAiMessage('Failed to generate AI draft.');
     } finally {
       setAiDrafting(false);
     }
@@ -103,10 +105,10 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
       setAiMessage(null);
       const res = await refineDescriptionApi(title || 'Project Idea', description, 'clarity');
       setDescription(res.refined_description);
-      setAiMessage('✨ AI description refined successfully!');
+      setAiMessage('AI description refined successfully.');
     } catch (err) {
       console.error(err);
-      setAiMessage('❌ Failed to refine description.');
+      setAiMessage('Failed to refine description.');
     } finally {
       setAiRefining(false);
     }
@@ -142,36 +144,58 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
   return (
     <form onSubmit={handleSubmit} className="space-y-6 text-left">
       <div>
-        <label className="block text-sm font-medium text-gray-300 mb-1">Project Title</label>
+        <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">
+          Project Title
+        </label>
         <input
           type="text"
           value={title}
           onChange={(e) => { setTitle(e.target.value); setErrors(prev => ({...prev, title: ''})); }}
-          className={`w-full glass-input px-4 py-2 ${errors.title ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+          className={`w-full glass-input px-4 py-3 text-sm ${errors.title ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
           placeholder="E.g., AI-Powered Campus Map"
         />
-        {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title}</p>}
+        {errors.title && <p className="text-red-500 text-xs font-medium mt-1.5">{errors.title}</p>}
       </div>
 
       <div>
-        <div className="flex justify-between items-center mb-1">
-          <label className="block text-sm font-medium text-gray-300">Description</label>
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-1.5">
+          <label className="block text-sm font-semibold text-[#0B1F44]">Description</label>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={handleAIDraft}
               disabled={aiDrafting || aiRefining}
-              className="text-[10px] bg-indigo-500/10 hover:bg-indigo-500/25 border border-indigo-500/20 text-indigo-400 font-semibold px-2 py-0.5 rounded cursor-pointer transition-colors disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 text-xs bg-[#EFF6FF] hover:bg-[#2563EB] border border-blue-200 hover:border-[#2563EB] text-[#2563EB] hover:text-white font-semibold px-3 py-1.5 rounded-full cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm disabled:opacity-40 disabled:hover:translate-y-0"
             >
-              {aiDrafting ? '🪄 Drafting...' : '🪄 AI Draft'}
+              {aiDrafting ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Drafting...</span>
+                </>
+              ) : (
+                <>
+                  <PenLine size={13} />
+                  <span>AI Draft</span>
+                </>
+              )}
             </button>
             <button
               type="button"
               onClick={handleAIRefine}
               disabled={aiDrafting || aiRefining}
-              className="text-[10px] bg-purple-500/10 hover:bg-purple-500/25 border border-purple-500/20 text-purple-400 font-semibold px-2 py-0.5 rounded cursor-pointer transition-colors disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 text-xs bg-slate-100 hover:bg-[#0B1F44] border border-slate-200 hover:border-[#0B1F44] text-[#0B1F44] hover:text-white font-semibold px-3 py-1.5 rounded-full cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm disabled:opacity-40 disabled:hover:translate-y-0"
             >
-              {aiRefining ? '✨ Refining...' : '✨ AI Refine'}
+              {aiRefining ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Refining...</span>
+                </>
+              ) : (
+                <>
+                  <SlidersHorizontal size={13} />
+                  <span>AI Refine</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -179,21 +203,22 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
           rows={5}
           value={description}
           onChange={(e) => { setDescription(e.target.value); setErrors(prev => ({...prev, description: ''})); }}
-          className={`w-full glass-input px-4 py-2 resize-none ${errors.description ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
+          className={`w-full glass-input px-4 py-3 text-sm resize-none ${errors.description ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
           placeholder="Describe your project idea in detail..."
         />
         {aiMessage && (
-          <p className={`text-[10px] mt-1 font-medium ${aiMessage.includes('❌') ? 'text-rose-400' : 'text-emerald-400'}`}>
-            {aiMessage}
+          <p className={`inline-flex items-center gap-1.5 text-xs mt-1.5 font-medium ${aiMessage.includes('Failed') ? 'text-rose-600' : 'text-emerald-600'}`}>
+            {aiMessage.includes('Failed') ? <AlertCircle size={13} /> : <CheckCircle2 size={13} />}
+            <span>{aiMessage}</span>
           </p>
         )}
-        <div className="flex justify-between items-center mt-1">
+        <div className="flex justify-between items-center mt-1.5">
           {errors.description ? (
-            <p className="text-red-500 text-xs">{errors.description}</p>
+            <p className="text-red-500 text-xs font-medium">{errors.description}</p>
           ) : (
-            <p className="text-gray-400 text-xs">Minimum 20 characters.</p>
+            <p className="text-slate-500 text-xs">Minimum 20 characters.</p>
           )}
-          <p className={`text-xs ${description.length < 20 ? 'text-amber-500' : 'text-gray-400'}`}>
+          <p className={`text-xs font-medium ${description.length < 20 ? 'text-amber-600' : 'text-emerald-600'}`}>
             {description.length} chars
           </p>
         </div>
@@ -201,50 +226,54 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-1">Category</label>
-          <select
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Category</label>
+          <CustomSelect
             value={categoryId}
-            onChange={(e) => { setCategoryId(e.target.value); setErrors(prev => ({...prev, categoryId: ''})); }}
-            className={`w-full glass-input px-4 py-2 ${errors.categoryId ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''}`}
-          >
-            <option value="" className="bg-[var(--panel-bg)] text-[var(--text-primary)]">Select Category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id} className="bg-[var(--panel-bg)] text-[var(--text-primary)]">{c.name}</option>
-            ))}
-          </select>
-          {errors.categoryId && <p className="text-red-500 text-xs mt-1">{errors.categoryId}</p>}
+            onChange={(val) => {
+              setCategoryId(val);
+              setErrors((prev) => ({ ...prev, categoryId: '' }));
+            }}
+            placeholder="Select Category"
+            hasError={Boolean(errors.categoryId)}
+            options={[
+              { value: '', label: 'Select Category' },
+              ...categories.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
+          {errors.categoryId && <p className="text-red-500 text-xs font-medium mt-1.5">{errors.categoryId}</p>}
         </div>
         
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-1">Status</label>
-          <select
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Status</label>
+          <CustomSelect
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="w-full glass-input px-4 py-2"
-          >
-            <option value="Draft" className="bg-[var(--panel-bg)] text-[var(--text-primary)]">Draft</option>
-            <option value="Open" className="bg-[var(--panel-bg)] text-[var(--text-primary)]">Open</option>
-            <option value="In Progress" className="bg-[var(--panel-bg)] text-[var(--text-primary)]">In Progress</option>
-            <option value="Completed" className="bg-[var(--panel-bg)] text-[var(--text-primary)]">Completed</option>
-          </select>
+            onChange={setStatus}
+            placeholder="Select Status"
+            options={[
+              { value: 'Draft', label: 'Draft' },
+              { value: 'Open', label: 'Open' },
+              { value: 'In Progress', label: 'In Progress' },
+              { value: 'Completed', label: 'Completed' },
+            ]}
+          />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-1">Team Size</label>
+          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Team Size</label>
           <input
             required
             type="number"
             min="1"
             value={teamSize}
             onChange={(e) => setTeamSize(e.target.value === '' ? '' : parseInt(e.target.value))}
-            className="w-full glass-input px-4 py-2"
+            className="w-full glass-input px-4 py-3 text-sm"
             placeholder="e.g., 4"
           />
         </div>
 
-        <div className="mt-1">
+        <div>
           <TagInput 
             label="Tags"
             tags={tagsInput} 
@@ -254,7 +283,7 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
         </div>
       </div>
 
-      <div className="mt-1">
+      <div>
         <TagInput 
           label="Required Skills"
           tags={skillsInput} 
@@ -263,11 +292,11 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
         />
       </div>
 
-      <div className="pt-4 border-t border-white/10">
+      <div className="pt-5 border-t border-slate-200/80 flex items-center justify-end gap-3">
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full md:w-auto px-8 py-3 btn-primary disabled:opacity-50"
+          className="w-full md:w-auto px-8 py-3 btn-primary text-sm disabled:opacity-50 disabled:hover:translate-y-0"
         >
           {isSubmitting ? 'Saving...' : 'Save Project'}
         </button>

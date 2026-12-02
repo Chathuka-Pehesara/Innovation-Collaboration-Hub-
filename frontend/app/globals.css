@@ -259,65 +259,57 @@ h3.lv-srvc, .lv-srvc {
 }
 /* Inputs & buttons */
 .glass-input {
-  background: var(--panel-bg);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  border-radius: 0.75rem;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  background: #FFFFFF;
+  border: 1px solid rgba(203, 213, 225, 0.95);
+  color: #0B1F44;
+  border-radius: 0.9rem;
+  transition: all 0.2s ease;
+}
+.glass-input::placeholder {
+  color: #94A3B8;
 }
 .glass-input:focus {
   outline: none;
-  border-color: var(--accent-primary);
-  background: var(--surface-elevated);
-  box-shadow: 0 0 0 3px var(--accent-primary-glow);
+  border-color: #2563EB;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 select.glass-input {
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1F44' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
   background-repeat: no-repeat;
   background-position: right 1rem center;
   background-size: 1rem;
   padding-right: 2.5rem;
 }
 .btn-primary {
-  @apply font-bold px-6 py-3 rounded-xl active:scale-[0.96] flex items-center justify-center gap-2 overflow-hidden relative border;
-  color: white !important;
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 4px 15px var(--accent-primary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  @apply font-semibold px-6 py-3 rounded-full active:scale-[0.98] flex items-center justify-center gap-2 overflow-hidden relative border cursor-pointer;
+  color: #FFFFFF !important;
+  background: #0B1F44;
+  border-color: #0B1F44;
+  box-shadow: 0 4px 14px rgba(11, 31, 68, 0.18);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   z-index: 1;
-}
-.btn-primary::before {
-  content: "";
-  position: absolute;
-  top: 0; left: -100%; width: 50%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
-  transform: skewX(-20deg);
-  transition: all 0.6s ease-in-out;
-  z-index: -1;
 }
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px var(--accent-primary-glow), 0 0 20px var(--accent-secondary-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-.btn-primary:hover::before {
-  left: 150%;
+  background: #16336B;
+  border-color: #16336B;
+  box-shadow: 0 10px 24px -6px rgba(11, 31, 68, 0.35), 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 .btn-secondary {
-  @apply font-semibold px-6 py-3 rounded-xl active:scale-[0.96] flex items-center justify-center gap-2 border transition-all relative overflow-hidden;
-  color: var(--text-primary) !important;
-  background: var(--surface-elevated);
-  border-color: var(--border-color);
-  backdrop-filter: blur(10px);
+  @apply font-semibold px-6 py-3 rounded-full active:scale-[0.98] flex items-center justify-center gap-2 border transition-all relative overflow-hidden cursor-pointer;
+  color: #0B1F44 !important;
+  background: #FFFFFF;
+  border-color: rgba(203, 213, 225, 0.95);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 .btn-secondary:hover {
-  background: var(--border-hover);
-  border-color: var(--accent-primary);
+  background: #F8FAFC;
+  border-color: #0B1F44;
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  box-shadow: 0 8px 18px -6px rgba(11, 31, 68, 0.16);
 }
 /* Sidebar navigation link effects */
 aside nav a {
