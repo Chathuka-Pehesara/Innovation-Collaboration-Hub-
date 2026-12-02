@@ -96,14 +96,36 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
 
   if (!activeChatId) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-white p-6 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
-          <MessageSquare className="h-8 w-8" />
+      <div className="flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-[#F8FAFC] via-white to-[#EFF6FF]/70 p-8 text-center">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm space-y-5">
+          <div className="relative mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#1D4ED8] flex items-center justify-center text-white shadow-md">
+            <MessageSquare className="h-7 w-7" />
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-xl font-extrabold text-[#0B1F44] font-display">
+              Your Workspace Chat
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              Select a team channel on the left or start a direct message for file sharing and real-time collaboration.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 pt-2">
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 p-3 flex flex-col items-center gap-1.5">
+              <Hash size={15} className="text-[#2563EB]" />
+              <span className="text-[11px] font-semibold text-[#0B1F44]">Channels</span>
+            </div>
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 p-3 flex flex-col items-center gap-1.5">
+              <MessageSquare size={15} className="text-[#2563EB]" />
+              <span className="text-[11px] font-semibold text-[#0B1F44]">Direct Chat</span>
+            </div>
+            <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/70 p-3 flex flex-col items-center gap-1.5">
+              <Paperclip size={15} className="text-[#2563EB]" />
+              <span className="text-[11px] font-semibold text-[#0B1F44]">File Share</span>
+            </div>
+          </div>
         </div>
-        <h3 className="mt-4 text-lg font-bold text-[#0B1F44] font-display">Your Workspace Chat</h3>
-        <p className="mt-2 text-sm text-slate-500 max-w-sm">
-          Select a team channel or start a direct message for file sharing and real-time collaboration.
-        </p>
       </div>
     );
   }
@@ -128,9 +150,9 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
       )}
 
       {/* Chat Area Header */}
-      <div className="p-4 border-b border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between shrink-0">
+      <div className="p-4 border-b border-slate-200/80 bg-white flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-slate-50 text-slate-700 rounded-lg dark:bg-slate-800 dark:text-slate-300">
+          <div className="w-10 h-10 bg-[#EFF6FF] text-[#2563EB] rounded-xl flex items-center justify-center">
             {activeChatId.startsWith('dm_') ? (
               <MessageSquare className="h-5 w-5" />
             ) : (
@@ -138,10 +160,10 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
             )}
           </div>
           <div>
-            <h3 className="font-bold text-slate-900 dark:text-white">
+            <h3 className="font-bold text-[#0B1F44] font-display">
               {activeChatId.startsWith('dm_') ? activeChatId.replace('dm_', '') : 'Team Channel'}
             </h3>
-            <p className="text-2xs text-slate-400 dark:text-slate-500">
+            <p className="text-[11px] text-slate-500">
               {activeChatId.startsWith('dm_') ? 'Secure Direct Conversation' : 'Team Workspace Discussion'}
             </p>
           </div>
