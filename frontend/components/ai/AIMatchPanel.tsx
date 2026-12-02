@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { findTeammatesApi, TeammateResult } from '@/lib/api/aiApi';
 import Toast from '../Toast';
-import { Award, Zap, Handshake, UserPlus, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Award, UserPlus, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
 
 function isSuperAdminUser(tm: TeammateResult): boolean {
   const spec = (tm.specialization || '').toLowerCase();
@@ -86,10 +86,8 @@ export default function AIMatchPanel() {
           const name = tm.name || tm.user_id;
           const spec = tm.specialization || 'Innovator';
           const bio = tm.bio;
-          const xp = tm.xp !== undefined ? tm.xp : 0;
           const level = tm.level !== undefined ? tm.level : 1;
           const scorePercent = Math.round((tm.compatibility_score || 0) * 100);
-          const synergyPercent = Math.round((tm.team_balance_score || tm.compatibility_score || 0) * 100);
 
           return (
             <div
@@ -130,8 +128,12 @@ export default function AIMatchPanel() {
                         </div>
                       )}
                     </div>
-                    <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#0B1F44] border-2 border-white flex items-center justify-center text-amber-400 shadow-xs">
-                      <Award size={12} />
+                    <span
+                      title={`Level ${level}`}
+                      className="absolute -bottom-1.5 -right-2 px-1.5 py-0.5 rounded-full bg-[#0B1F44] border-2 border-white inline-flex items-center gap-0.5 text-white text-[10px] font-extrabold shadow-xs"
+                    >
+                      <Award size={11} className="text-amber-400 shrink-0" />
+                      <span>{level}</span>
                     </span>
                   </div>
 
@@ -149,39 +151,6 @@ export default function AIMatchPanel() {
               {/* Curved White Body */}
               <div className="-mt-6 relative z-10 bg-white rounded-t-3xl p-5 flex-1 flex flex-col justify-between gap-5">
                 <div className="space-y-4">
-                  {/* 3-Column Metrics Row (Level, Experience, Synergy) */}
-                  <div className="grid grid-cols-3 gap-2 pb-4 border-b border-slate-100">
-                    <div className="flex flex-col items-center text-center gap-1">
-                      <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#0B1F44] flex items-center justify-center shrink-0">
-                        <Award size={15} />
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-400 leading-none">Level</p>
-                      <p className="text-sm font-extrabold text-[#0B1F44] leading-none">
-                        {level}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-center text-center gap-1">
-                      <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#0B1F44] flex items-center justify-center shrink-0">
-                        <Zap size={15} />
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-400 leading-none">Experience</p>
-                      <p className="text-sm font-extrabold text-[#0B1F44] leading-none">
-                        {xp}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-col items-center text-center gap-1">
-                      <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#0B1F44] flex items-center justify-center shrink-0">
-                        <Handshake size={15} />
-                      </div>
-                      <p className="text-[11px] font-medium text-slate-400 leading-none">Synergy</p>
-                      <p className="text-sm font-extrabold text-[#0B1F44] leading-none">
-                        {synergyPercent}%
-                      </p>
-                    </div>
-                  </div>
-
                   {/* Compatibility Progress */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
