@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ArrowRight } from 'lucide-react';
 
 interface PortfolioItemProps {
   item: {
@@ -15,9 +16,9 @@ interface PortfolioItemProps {
 
 export function PortfolioCard({ item }: PortfolioItemProps) {
   return (
-    <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row gap-4 hover:border-indigo-500/20 hover:bg-white/[0.07] transition-all">
+    <div className="bg-[#F8FAFC] hover:bg-white border border-slate-200/80 hover:border-[#2563EB]/40 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 shadow-2xs hover:shadow-md transition-all duration-200">
       {item.imageUrl && (
-        <div className="relative w-full sm:w-20 h-20 rounded-lg overflow-hidden shrink-0">
+        <div className="relative w-full sm:w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-slate-200/70">
           <Image
             src={item.imageUrl}
             alt={item.title}
@@ -27,28 +28,36 @@ export function PortfolioCard({ item }: PortfolioItemProps) {
           />
         </div>
       )}
-      <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-bold text-white truncate">{item.title}</h4>
-        {item.description && (
-          <p className="text-xs text-gray-400 mt-1 line-clamp-2 leading-relaxed">{item.description}</p>
-        )}
-        {item.tags && item.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2">
-            {item.tags.map((tag, idx) => (
-              <span key={idx} className="text-[10px] bg-white/5 text-gray-300 px-1.5 py-0.5 rounded border border-white/5">
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
+      <div className="flex-1 min-w-0 flex flex-col justify-between">
+        <div>
+          <h4 className="text-sm font-bold text-[#0B1F44] truncate">{item.title}</h4>
+          {item.description && (
+            <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+              {item.description}
+            </p>
+          )}
+          {item.tags && item.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2.5">
+              {item.tags.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="text-[10px] font-semibold bg-[#EFF6FF] text-[#2563EB] px-2 py-0.5 rounded-full border border-blue-200/70"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
         {item.url && (
           <a
             href={item.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block mt-2 text-xs text-indigo-400 hover:text-indigo-300 font-medium"
+            className="inline-flex items-center gap-1 mt-3 text-xs text-[#2563EB] hover:text-[#0B1F44] font-semibold transition-colors w-fit"
           >
-            View Project &rarr;
+            <span>View Project</span>
+            <ArrowRight size={12} />
           </a>
         )}
       </div>

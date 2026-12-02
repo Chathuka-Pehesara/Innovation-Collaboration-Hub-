@@ -82,7 +82,7 @@ export default function ProfileDashboard({
   ];
 
   return (
-    <div className="space-y-6 relative z-10 max-w-7xl mx-auto pb-10">
+    <div className="space-y-6 relative z-10 w-full max-w-7xl mx-auto pb-10">
       {/* Dark-Navy Co Hub Hero Header */}
       <motion.div
         initial={{ opacity: 0, y: -12 }}

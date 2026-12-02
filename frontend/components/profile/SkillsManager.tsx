@@ -190,7 +190,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
 
   if (isLoading) {
     return (
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs">
+      <div className="w-full bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs">
         <div className="animate-pulse space-y-4">
           <div className="h-5 bg-slate-200 rounded w-1/4" />
           <div className="h-14 bg-slate-100 rounded-2xl" />
@@ -201,7 +201,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs space-y-6">
+    <div className="w-full bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs space-y-6">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
       {/* Header */}
@@ -265,7 +265,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
           <button
             type="submit"
             disabled={!skillName.trim()}
-            className="btn-primary px-6 py-3 text-xs md:text-sm shrink-0 disabled:opacity-50 disabled:hover:translate-y-0"
+            className="px-6 py-3 rounded-full text-xs md:text-sm font-semibold flex items-center justify-center gap-2 shrink-0 transition-all cursor-pointer bg-[#0B1F44] hover:bg-[#16336B] text-white shadow-sm hover:-translate-y-0.5 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0"
           >
             <ClipboardCheck size={16} />
             <span>Take Skill Assessment</span>
