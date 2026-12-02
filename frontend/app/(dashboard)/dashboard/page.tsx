@@ -107,6 +107,11 @@ export default function DashboardPage() {
         const res = await searchStudents(undefined, undefined, 1, 15);
         if (active) {
           const sorted = [...(res.students || [])]
+            .filter(
+              (s) =>
+                s.specialization?.toLowerCase() !== 'super admin' &&
+                s.name?.toLowerCase() !== 'system administration'
+            )
             .sort((a, b) => (b.xp || 0) - (a.xp || 0))
             .slice(0, 3);
           setTopStudents(sorted);

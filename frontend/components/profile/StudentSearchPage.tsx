@@ -51,7 +51,12 @@ export default function StudentSearchPage() {
 
     try {
       const result = await searchStudents(query, skillFilter, page, 12);
-      setStudents(result.students);
+      const filteredStudents = (result.students || []).filter(
+        (s) =>
+          s.specialization?.toLowerCase() !== 'super admin' &&
+          s.name?.toLowerCase() !== 'system administration'
+      );
+      setStudents(filteredStudents);
       setPagination(result.pagination);
     } catch (err) {
       setError('Failed to search students');
