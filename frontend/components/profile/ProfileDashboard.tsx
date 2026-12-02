@@ -274,23 +274,34 @@ export default function ProfileDashboard({
                 {/* Skills Overview */}
                 {profile.skills && profile.skills.length > 0 && (
                   <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                    <h2 className="text-lg font-bold text-[#0B1F44] font-display">
-                      Skills ({profile.skills.length})
-                    </h2>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                          <Code2 size={16} />
+                        </div>
+                        <h2 className="text-lg font-bold text-[#0B1F44] font-display">
+                          Verified Skills
+                        </h2>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-xs font-bold">
+                        {profile.skills.length} Total
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
                       {profile.skills.slice(0, 6).map((skill) => (
                         <SkillBadge
                           key={skill.id}
                           name={skill.name}
+                          level={skill.level}
                           score={skill.score}
                         />
                       ))}
-                      {profile.skills.length > 6 && (
-                        <div className="text-xs text-[#2563EB] font-semibold self-center ml-2">
-                          +{profile.skills.length - 6} more
-                        </div>
-                      )}
                     </div>
+                    {profile.skills.length > 6 && (
+                      <div className="text-xs text-[#2563EB] font-semibold pt-1">
+                        +{profile.skills.length - 6} more skills in Skills tab
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
