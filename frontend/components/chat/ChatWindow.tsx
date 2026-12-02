@@ -96,13 +96,13 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
 
   if (!activeChatId) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-slate-50/10 p-6 text-center dark:bg-slate-900/10">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400">
+      <div className="flex flex-1 flex-col items-center justify-center bg-white p-6 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#2563EB]">
           <MessageSquare className="h-8 w-8" />
         </div>
-        <h3 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">Your Workspace Chat</h3>
-        <p className="mt-2 text-sm text-slate-500 max-w-sm dark:text-slate-400">
-          Select a team channel or enter a username to start sharing files, text messages, and real-time collaboration.
+        <h3 className="mt-4 text-lg font-bold text-[#0B1F44] font-display">Your Workspace Chat</h3>
+        <p className="mt-2 text-sm text-slate-500 max-w-sm">
+          Select a team channel or start a direct message for file sharing and real-time collaboration.
         </p>
       </div>
     );
@@ -206,7 +206,7 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
           <button
             type="submit"
             disabled={!inputText.trim()}
-            className="p-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 shadow-md hover:shadow-indigo-600/20 disabled:opacity-50 disabled:hover:shadow-none transition-all shrink-0"
+            className="p-3 bg-[#0B1F44] text-white rounded-full hover:bg-[#16336B] shadow-sm hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0 transition-all shrink-0 cursor-pointer"
           >
             <Send className="h-4 w-4" />
           </button>

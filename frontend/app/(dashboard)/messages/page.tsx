@@ -40,15 +40,15 @@ export default function MessagesPage() {
 
   if (!activeUser) {
     return (
-      <div className="flex h-[calc(100vh-80px)] w-full items-center justify-center bg-slate-50/50 dark:bg-slate-900/50">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
+      <div className="flex h-[calc(100vh-140px)] w-full items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#2563EB] border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100vh-80px)] w-full overflow-hidden bg-slate-50/30 backdrop-blur-md dark:bg-slate-950/30">
-      <div className="mx-auto flex w-full max-w-7xl overflow-hidden border border-slate-200/60 bg-white/70 shadow-2xl dark:border-slate-800/60 dark:bg-slate-900/70 sm:rounded-2xl sm:my-4 sm:h-[calc(100vh-112px)]">
+    <div className="flex h-[calc(100vh-140px)] w-full overflow-hidden">
+      <div className="mx-auto flex w-full max-w-7xl overflow-hidden border border-slate-200/80 bg-white shadow-sm rounded-3xl h-full">
         {/* Chat Sidebar Column */}
         <ChatSidebar activeUserId={activeUser} />
 

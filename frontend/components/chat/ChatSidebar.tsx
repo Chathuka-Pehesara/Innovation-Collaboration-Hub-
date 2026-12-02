@@ -34,16 +34,18 @@ export default function ChatSidebar({ activeUserId }: ChatSidebarProps) {
   });
 
   return (
-    <div className="flex h-full w-full flex-col border-r border-slate-200/60 bg-slate-50/20 dark:border-slate-800/60 dark:bg-slate-950/20 sm:w-80 shrink-0">
+    <div className="flex h-full w-full flex-col border-r border-slate-200/80 bg-[#F8FAFC] sm:w-80 shrink-0">
       {/* Sidebar Header */}
-      <div className="p-4 border-b border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Messages</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Logged in: {user?.name || user?.email || activeUserId}</p>
+      <div className="p-4 border-b border-slate-200/80 flex items-center justify-between bg-white">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-[#0B1F44] font-display">Messages</h2>
+          <p className="text-xs text-slate-500 truncate">
+            {user?.name || user?.email || activeUserId}
+          </p>
         </div>
         <button 
           onClick={() => setIsDMModalOpen(true)}
-          className="p-2 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-400 transition-all"
+          className="p-2 rounded-full bg-[#EFF6FF] text-[#2563EB] hover:bg-[#0B1F44] hover:text-white transition-all cursor-pointer shrink-0"
           title="New Direct Message"
         >
           <Plus className="h-4 w-4" />
@@ -80,10 +82,10 @@ export default function ChatSidebar({ activeUserId }: ChatSidebarProps) {
               <button
                 key={chat.id}
                 onClick={() => setActiveChatId(chat.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer ${
                   isActive 
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/10' 
-                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/40'
+                    ? 'bg-[#0B1F44] text-white shadow-sm' 
+                    : 'text-[#0B1F44] hover:bg-white hover:shadow-2xs'
                 }`}
               >
                 {/* Chat Icon / Online status */}
