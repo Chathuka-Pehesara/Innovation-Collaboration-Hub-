@@ -1,7 +1,37 @@
 import { Request, Response, NextFunction } from 'express';
 import { ProjectStatus } from '@prisma/client';
+import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
+
+const RESOLVED_JWT_SECRET = process.env.JWT_SECRET || 'dev-only-jwt-secret-change-me';
+
+const getOptionalUserId = (req: Request): string | undefined => {
+  const existingUserId = (req as AuthRequest).user?.userId;
+  if (existingUserId) return existingUserId;
+
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) return undefined;
+
+  try {
+    const payload = jwt.verify(authHeader.split(' ')[1], RESOLVED_JWT_SECRET) as { userId?: string };
+    return payload.userId;
+  } catch {
+    return undefined;
+  }
+};
+
+const normalizeProjectStatus = (status?: string): ProjectStatus | undefined => {
+  if (!status) return undefined;
+  const upper = status.trim().toUpperCase().replace(/\s+/g, '_');
+  if (upper === 'OPEN' || upper === 'IN_PROGRESS' || upper === 'ACTIVE') {
+    return ProjectStatus.IN_PROGRESS;
+  }
+  if (upper === 'DRAFT') return ProjectStatus.DRAFT;
+  if (upper === 'COMPLETED') return ProjectStatus.COMPLETED;
+  if (upper === 'ARCHIVED') return ProjectStatus.ARCHIVED;
+  return undefined;
+};
 
 const canModifyProject = (req: AuthRequest, ownerId: string): boolean => {
   return Boolean(req.user && (req.user.userId === ownerId || req.user.role?.toLowerCase() === 'admin'));
@@ -16,12 +46,14 @@ export const createProject = async (req: Request, res: Response, next: NextFunct
       return;
     }
 
-    const { title, description, categoryId, teamSize, imageUrl } = req.body;
+    const { title, description, categoryId, teamSize, imageUrl, status } = req.body;
     const parsedTeamSize = parseInt(teamSize);
+    const normalizedStatus = normalizeProjectStatus(status) || ProjectStatus.DRAFT;
     const project = await prisma.project.create({
       data: {
         title,
         description,
+        status: normalizedStatus,
         imageUrl: imageUrl || null,
         categoryId: categoryId || null,
         ownerId: userId,
@@ -47,23 +79,49 @@ export const createProject = async (req: Request, res: Response, next: NextFunct
 export const getProjects = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { category, tag, status, search, page = '1', limit = '10' } = req.query;
-    
-    const whereClause: any = {};
-    if (category) whereClause.categoryId = category;
-    if (status) whereClause.status = typeof status === 'string' ? (status.toUpperCase() as ProjectStatus) : status;
+    const currentUserId = getOptionalUserId(req);
+
+    const conditions: any[] = [];
+    if (category) conditions.push({ categoryId: category });
     if (search) {
-      whereClause.OR = [
-        { title: { contains: search as string } },
-        { description: { contains: search as string } }
-      ];
+      conditions.push({
+        OR: [
+          { title: { contains: search as string } },
+          { description: { contains: search as string } }
+        ]
+      });
     }
     if (tag) {
-      whereClause.tags = {
-        some: {
-          tag: { name: tag as string }
+      conditions.push({
+        tags: {
+          some: {
+            tag: { name: tag as string }
+          }
         }
-      };
+      });
     }
+
+    const requestedStatus = normalizeProjectStatus(status as string | undefined);
+    if (requestedStatus) {
+      if (requestedStatus === ProjectStatus.IN_PROGRESS) {
+        conditions.push({ status: ProjectStatus.IN_PROGRESS });
+      } else if (currentUserId) {
+        // Draft, completed, and archived projects are visible only to their owner
+        conditions.push({ status: requestedStatus, ownerId: currentUserId });
+      } else {
+        conditions.push({ status: ProjectStatus.IN_PROGRESS, id: '__none__' });
+      }
+    } else {
+      // Default feed: other users only see open/active (IN_PROGRESS) projects; owners also see their own projects
+      conditions.push({
+        OR: [
+          { status: ProjectStatus.IN_PROGRESS },
+          ...(currentUserId ? [{ ownerId: currentUserId }] : [])
+        ]
+      });
+    }
+
+    const whereClause: any = conditions.length > 0 ? { AND: conditions } : {};
 
     const parsedPage = parseInt(page as string);
     const parsedLimit = parseInt(limit as string);
@@ -159,13 +217,15 @@ export const updateProject = async (req: AuthRequest, res: Response, next: NextF
       return;
     }
 
-    const { title, description, categoryId, teamSize, imageUrl } = req.body;
+    const { title, description, categoryId, teamSize, imageUrl, status } = req.body;
     const parsedTeamSize = teamSize ? parseInt(teamSize) : undefined;
+    const normalizedStatus = normalizeProjectStatus(status);
     const project = await prisma.project.update({
       where: { id: projectId },
       data: { 
         title, 
-        description, 
+        description,
+        status: normalizedStatus,
         imageUrl: imageUrl === undefined ? undefined : (imageUrl || null),
         categoryId: categoryId === undefined ? undefined : (categoryId || null),
         teamSize: parsedTeamSize !== undefined && !isNaN(parsedTeamSize) ? parsedTeamSize : undefined

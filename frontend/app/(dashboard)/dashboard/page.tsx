@@ -166,7 +166,14 @@ export default function DashboardPage() {
   const firstName = user?.name?.split(' ')[0] || 'Innovator';
   const recentNotifications = notifications.slice(0, 2);
 
-  const quickCards = [
+  const quickCards: Array<{
+    title: string;
+    subtitle: string;
+    href: string;
+    icon: typeof Compass;
+    featured: boolean;
+    badge?: number;
+  }> = [
     {
       title: 'Explore Projects',
       subtitle: 'Discover exciting ideas',
@@ -186,8 +193,7 @@ export default function DashboardPage() {
       subtitle: 'Let AI find your team',
       href: '/match',
       icon: Sparkles,
-      featured: true,
-      badge: unreadCount > 0 ? unreadCount : undefined,
+      featured: false,
     },
     {
       title: 'Chat / Mentors',

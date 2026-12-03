@@ -146,7 +146,8 @@ export const getTeamMessages = async (teamId: string, userId: string, limit: num
     cursor: before ? { id: before } : undefined,
     orderBy: { createdAt: 'desc' },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -168,7 +169,8 @@ export const sendTeamMessage = async (teamId: string, userId: string, content: s
       content
     },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -219,7 +221,8 @@ export const getDMMessages = async (activeUserId: string, targetUserId: string, 
     cursor: before ? { id: before } : undefined,
     orderBy: { createdAt: 'desc' },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -237,7 +240,8 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
       content
     },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -294,7 +298,8 @@ export const saveChatFile = async (
       fileType
     },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 

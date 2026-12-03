@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { TaskStatus, TeamRole, TeamInviteStatus, TeamInviteType } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
+import * as notificationService from '../services/notificationService';
 
 async function isTeamMember(teamId: string, userId: string): Promise<boolean> {
   const member = await prisma.teamMember.findUnique({
@@ -171,6 +172,15 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
           data: { status: TeamInviteStatus.PENDING, type: TeamInviteType.APPLICATION }
         });
         await logActivity(req.params.id, `${actorId} requested to join the team again`, actorId);
+        notificationService
+          .createNotification(
+            team.project.ownerId,
+            'TEAM_INVITE',
+            `New Join Request for ${team.project.title}`,
+            `A user requested to join your project team.`,
+            team.project.id
+          )
+          .catch(() => {});
         res.status(200).json(updated);
         return;
       }
@@ -186,6 +196,15 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
     });
 
     await logActivity(req.params.id, `${actorId} requested to join the team`, actorId);
+    notificationService
+      .createNotification(
+        team.project.ownerId,
+        'TEAM_INVITE',
+        `New Join Request for ${team.project.title}`,
+        `A user requested to join your project team.`,
+        team.project.id
+      )
+      .catch(() => {});
     res.status(201).json(application);
   } catch (error: any) {
     if (error.code === 'P2002') {

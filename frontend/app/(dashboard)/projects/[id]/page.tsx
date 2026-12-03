@@ -10,6 +10,7 @@ import IdeaEvaluator from '@/components/ai/IdeaEvaluator';
 import StatusBadge from '@/components/StatusBadge';
 import Toast from '@/components/Toast';
 import CommitRankings from '@/components/cards/CommitRankings';
+import ProjectForm, { ProjectFormData } from '@/components/ProjectForm';
 import {
   Users,
   UserPlus,
@@ -27,6 +28,7 @@ import {
   Check,
   X,
   Clock,
+  Edit3,
 } from 'lucide-react';
 
 interface MemberUser {
@@ -74,6 +76,8 @@ export default function ProjectDetailsPage() {
   const [evaluating, setEvaluating] = useState(false);
   const [joining, setJoining] = useState(false);
   const [respondingId, setRespondingId] = useState<string | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [updatingProject, setUpdatingProject] = useState(false);
   const [evaluation, setEvaluation] = useState<IdeaEvaluationResponse | null>(null);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -173,6 +177,38 @@ export default function ProjectDetailsPage() {
       setToastMsg(err.response?.data?.error || 'Failed to update request.');
     } finally {
       setRespondingId(null);
+    }
+  };
+
+  const handleUpdateProject = async (formData: ProjectFormData) => {
+    if (!project) return;
+    try {
+      setUpdatingProject(true);
+      await api.put(`/projects/${project.id}`, {
+        title: formData.title,
+        description: formData.description,
+        status: formData.status,
+        imageUrl: formData.imageUrl || null,
+        categoryId: formData.categoryId,
+        teamSize: formData.teamSize,
+      });
+
+      if (formData.tags && formData.tags.length > 0) {
+        await api.post(`/projects/${project.id}/tags`, { tags: formData.tags });
+      }
+      if (formData.skills && formData.skills.length > 0) {
+        await api.post(`/projects/${project.id}/skills`, { skills: formData.skills });
+      }
+
+      setIsEditOpen(false);
+      setToastType('success');
+      setToastMsg('Project updated successfully!');
+      await fetchProject();
+    } catch (err: any) {
+      setToastType('error');
+      setToastMsg(err.response?.data?.error || 'Failed to update project.');
+    } finally {
+      setUpdatingProject(false);
     }
   };
 
@@ -325,14 +361,24 @@ export default function ProjectDetailsPage() {
             )}
 
             {isOwner && (
-              <button
-                type="button"
-                onClick={() => router.push('/match')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              >
-                <Users size={15} />
-                <span>Assemble Team</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsEditOpen(true)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <Edit3 size={15} />
+                  <span>Edit Project</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => router.push('/match')}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <Users size={15} />
+                  <span>Assemble Team</span>
+                </button>
+              </>
             )}
 
             <button
@@ -566,6 +612,55 @@ export default function ProjectDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Edit Project Modal for Owner */}
+      {isEditOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#081632]/60 backdrop-blur-xs">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-slate-200/90 shadow-2xl p-6 md:p-8 space-y-5">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                  <Edit3 size={17} />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-[#0B1F44] font-display">Edit Project</h2>
+                  <p className="text-xs text-slate-500">
+                    Update your project details, status, cover image, or team size.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditOpen(false)}
+                className="p-2 rounded-xl text-slate-400 hover:text-[#0B1F44] hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <ProjectForm
+              initialData={{
+                title: project.title,
+                description: project.description,
+                imageUrl: project.imageUrl || undefined,
+                status:
+                  project.status === 'OPEN'
+                    ? 'Open'
+                    : project.status === 'IN_PROGRESS'
+                    ? 'In Progress'
+                    : project.status === 'COMPLETED'
+                    ? 'Completed'
+                    : 'Draft',
+                teamSize: project.teamSize,
+                tags: project.tags,
+                skills: project.skills,
+              }}
+              onSubmit={handleUpdateProject}
+              isSubmitting={updatingProject}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

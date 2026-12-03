@@ -20,12 +20,10 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/authStore';
-import { useNotificationStore } from '@/lib/store/notificationStore';
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { user } = useAuthStore();
-  const { unreadCount } = useNotificationStore();
   const [mounted, setMounted] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -42,11 +40,11 @@ export default function Sidebar() {
 
   const currentUser = mounted ? user : null;
 
-  const navItems = [
+  const navItems: Array<{ name: string; href: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Explore Projects', href: '/explore', icon: Compass },
     { name: 'Find Students', href: '/students', icon: Users },
-    { name: 'Team Matching', href: '/match', icon: Sparkles, badge: unreadCount > 0 ? unreadCount : undefined },
+    { name: 'Team Matching', href: '/match', icon: Sparkles },
     { name: 'Chat / Mentors', href: '/messages', icon: MessageSquare },
     { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
     { name: 'Contributors', href: '/contributors', icon: Star },
