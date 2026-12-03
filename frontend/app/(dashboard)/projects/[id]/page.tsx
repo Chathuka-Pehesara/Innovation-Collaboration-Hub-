@@ -54,7 +54,8 @@ interface Project {
   teamSize: number;
   ownerId: string;
   createdAt: string;
-  category?: { name: string } | null;
+  categoryId?: string | null;
+  category?: { id?: string; name: string } | null;
   owner?: MemberUser | null;
   team?: {
     id: string;
@@ -639,17 +640,19 @@ export default function ProjectDetailsPage() {
             </div>
 
             <ProjectForm
+              key={`${project.id}-${project.status}-${project.categoryId || project.category?.id || ''}`}
               initialData={{
                 title: project.title,
                 description: project.description,
                 imageUrl: project.imageUrl || undefined,
+                categoryId: project.categoryId || project.category?.id || '',
                 status:
-                  project.status === 'OPEN'
-                    ? 'Open'
-                    : project.status === 'IN_PROGRESS'
+                  project.status === 'IN_PROGRESS' || project.status === 'OPEN'
                     ? 'In Progress'
                     : project.status === 'COMPLETED'
                     ? 'Completed'
+                    : project.status === 'ARCHIVED'
+                    ? 'Archived'
                     : 'Draft',
                 teamSize: project.teamSize,
                 tags: project.tags,

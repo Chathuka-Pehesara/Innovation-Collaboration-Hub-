@@ -75,6 +75,22 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
     getCategories().then(setCategories).catch(console.error);
   }, []);
 
+  useEffect(() => {
+    if (initialData.title !== undefined) setTitle(initialData.title);
+    if (initialData.description !== undefined) setDescription(initialData.description);
+    if (initialData.imageUrl !== undefined) setImageUrl(initialData.imageUrl || '/project-cover-1.jpg');
+    if (initialData.categoryId !== undefined) setCategoryId(initialData.categoryId || '');
+    if (initialData.status !== undefined) setStatus(initialData.status || 'Draft');
+    if (initialData.teamSize !== undefined) setTeamSize(initialData.teamSize || 1);
+  }, [
+    initialData.title,
+    initialData.description,
+    initialData.imageUrl,
+    initialData.categoryId,
+    initialData.status,
+    initialData.teamSize,
+  ]);
+
   // AI Assistant: Generate Description
   const handleAIDraft = async () => {
     if (!title.trim()) {
@@ -260,10 +276,10 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
             onChange={setStatus}
             placeholder="Select Status"
             options={[
-              { value: 'Draft', label: 'Draft' },
-              { value: 'Open', label: 'Open' },
-              { value: 'In Progress', label: 'In Progress' },
+              { value: 'Draft', label: 'Draft (Private)' },
+              { value: 'In Progress', label: 'Open / In Progress (Public)' },
               { value: 'Completed', label: 'Completed' },
+              { value: 'Archived', label: 'Archived' },
             ]}
           />
         </div>
