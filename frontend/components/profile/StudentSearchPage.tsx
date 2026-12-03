@@ -51,11 +51,15 @@ export default function StudentSearchPage() {
 
     try {
       const result = await searchStudents(query, skillFilter, page, 12);
-      const filteredStudents = (result.students || []).filter(
-        (s) =>
-          s.specialization?.toLowerCase() !== 'super admin' &&
-          s.name?.toLowerCase() !== 'system administration'
-      );
+      const filteredStudents = (result.students || []).filter((s) => {
+        const name = (s.name || '').toLowerCase();
+        const spec = (s.specialization || '').toLowerCase();
+        return (
+          !name.includes('super admin') &&
+          !name.includes('system administration') &&
+          !spec.includes('super admin')
+        );
+      });
       setStudents(filteredStudents);
       setPagination(result.pagination);
     } catch (err) {

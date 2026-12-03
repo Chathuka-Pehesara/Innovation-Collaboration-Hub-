@@ -3,11 +3,18 @@ import { getCategories } from '@/lib/api';
 import { generateDescriptionApi, refineDescriptionApi } from '@/lib/api/aiApi';
 import TagInput from './TagInput';
 import CustomSelect from './ui/CustomSelect';
-import { PenLine, SlidersHorizontal, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { PenLine, SlidersHorizontal, Loader2, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react';
+
+const COVER_PRESETS = [
+  { label: 'AI & Tech', url: '/project-cover-1.jpg' },
+  { label: 'Sustainability', url: '/project-cover-2.jpg' },
+  { label: 'Smart Campus', url: '/project-cover-3.jpg' },
+];
 
 export interface ProjectInitialData {
   title?: string;
   description?: string;
+  imageUrl?: string;
   categoryId?: string;
   status?: string;
   teamSize?: number;
@@ -18,6 +25,7 @@ export interface ProjectInitialData {
 export interface ProjectFormData {
   title: string;
   description: string;
+  imageUrl: string;
   categoryId: string | null;
   status: string;
   teamSize: number;
@@ -45,6 +53,7 @@ interface ProjectFormProps {
 export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }: ProjectFormProps) {
   const [title, setTitle] = useState(initialData.title || '');
   const [description, setDescription] = useState(initialData.description || '');
+  const [imageUrl, setImageUrl] = useState(initialData.imageUrl || '/project-cover-1.jpg');
   const [categoryId, setCategoryId] = useState(initialData.categoryId || '');
   const [status, setStatus] = useState(initialData.status || 'Draft');
   const [teamSize, setTeamSize] = useState<number | string>(initialData.teamSize || 1);
@@ -133,6 +142,7 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
     onSubmit({
       title,
       description,
+      imageUrl: imageUrl.trim(),
       categoryId: categoryId || null,
       status,
       teamSize: typeof teamSize === 'string' ? parseInt(teamSize) || 1 : teamSize,
@@ -289,6 +299,52 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
           tags={skillsInput} 
           onChange={setSkillsInput} 
           placeholder="Frontend, Python, UI Design..." 
+        />
+      </div>
+
+      {/* Project Cover Image */}
+      <div className="p-5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-sm font-semibold text-[#0B1F44] flex items-center gap-2">
+            <ImageIcon size={16} className="text-[#2563EB]" />
+            <span>Project Cover Image</span>
+          </label>
+          <span className="text-xs text-slate-500">Pick a preset or paste an image URL</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          {COVER_PRESETS.map((preset) => {
+            const isSelected = imageUrl === preset.url;
+            return (
+              <button
+                key={preset.url}
+                type="button"
+                onClick={() => setImageUrl(preset.url)}
+                className={`group relative h-20 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-[#2563EB] ring-2 ring-[#2563EB]/20 shadow-sm'
+                    : 'border-slate-200 hover:border-[#0B1F44]/50'
+                }`}
+              >
+                <img
+                  src={preset.url}
+                  alt={preset.label}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#081632]/85 to-transparent px-2 py-1 text-[10px] font-semibold text-white text-left">
+                  {preset.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <input
+          type="text"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder="https://... or /project-cover-1.jpg"
+          className="w-full glass-input px-4 py-2.5 text-sm"
         />
       </div>
 

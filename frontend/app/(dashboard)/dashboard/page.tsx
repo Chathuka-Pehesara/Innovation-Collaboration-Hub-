@@ -24,13 +24,30 @@ import {
   Brain,
 } from 'lucide-react';
 
+interface ProjectMemberUser {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
 interface DashboardProject {
   id: string;
   title: string;
   description: string;
+  imageUrl?: string | null;
   status: string;
   teamSize: number;
   category?: { name: string } | null;
+  owner?: ProjectMemberUser | null;
+  team?: {
+    members?: Array<{ user: ProjectMemberUser }>;
+  } | null;
+}
+
+function getJoinedMembers(project: DashboardProject): ProjectMemberUser[] {
+  const teamMembers = project.team?.members?.map((m) => m.user).filter(Boolean) || [];
+  if (teamMembers.length > 0) return teamMembers;
+  return project.owner ? [project.owner] : [];
 }
 
 const PROJECT_COVERS = [
@@ -104,14 +121,18 @@ export default function DashboardPage() {
 
       try {
         setLoadingLeaderboard(true);
-        const res = await searchStudents(undefined, undefined, 1, 15);
+        const res = await searchStudents(undefined, undefined, 1, 50);
         if (active) {
           const sorted = [...(res.students || [])]
-            .filter(
-              (s) =>
-                s.specialization?.toLowerCase() !== 'super admin' &&
-                s.name?.toLowerCase() !== 'system administration'
-            )
+            .filter((s) => {
+              const name = (s.name || '').toLowerCase();
+              const spec = (s.specialization || '').toLowerCase();
+              return (
+                !name.includes('super admin') &&
+                !name.includes('system administration') &&
+                !spec.includes('super admin')
+              );
+            })
             .sort((a, b) => (b.xp || 0) - (a.xp || 0))
             .slice(0, 3);
           setTopStudents(sorted);
@@ -201,13 +222,14 @@ export default function DashboardPage() {
           <div className="hidden lg:block absolute -top-24 right-24 w-80 h-80 rounded-full bg-[#2563EB]/10 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 max-w-xl space-y-3.5">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-blue-200/80 text-[11px] font-bold uppercase tracking-wider text-[#2563EB] shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+              Co Hub Workspace
+            </span>
             <h1 className="text-3xl md:text-[2.5rem] font-extrabold text-[#0B1F44] tracking-tight leading-[1.12] font-display">
               {greeting},
               <br />
-              <span>{firstName}!</span>{' '}
-              <span aria-hidden="true" className="inline-block">
-                👋
-              </span>
+              <span>{firstName}!</span>
             </h1>
             <p className="text-slate-600 text-sm md:text-[15px] leading-relaxed max-w-md">
               Find your team, explore ideas, and build something amazing together.
@@ -240,48 +262,25 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Overlapping 5-Card Quick Navigation Row */}
+        {/* Overlapping 5-Card Quick Navigation Row (Uniform White Style) */}
         <section className="-mt-10 relative z-20 px-2 md:px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           {quickCards.map((card) => {
             const Icon = card.icon;
-            if (card.featured) {
-              return (
-                <Link
-                  key={card.title}
-                  href={card.href}
-                  className="group relative rounded-2xl p-4 bg-gradient-to-br from-[#0B1F44] via-[#132C63] to-[#1D4ED8] !text-white shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-white">
-                      <Icon size={18} />
-                    </div>
-                    {card.badge !== undefined && (
-                      <span className="px-2 py-0.5 rounded-full bg-white text-[#0B1F44] text-[11px] font-bold">
-                        {card.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-end justify-between gap-2">
-                    <div>
-                      <h3 className="text-[13.5px] font-bold !text-white">{card.title}</h3>
-                      <p className="text-[11.5px] text-blue-100/85 mt-0.5">{card.subtitle}</p>
-                    </div>
-                    <span className="w-7 h-7 rounded-full bg-white/15 group-hover:bg-white/25 flex items-center justify-center text-white shrink-0 transition-colors">
-                      <ArrowRight size={13} />
-                    </span>
-                  </div>
-                </Link>
-              );
-            }
-
             return (
               <Link
                 key={card.title}
                 href={card.href}
-                className="group rounded-2xl p-4 bg-white border border-slate-200/80 hover:border-[#2563EB]/40 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3.5"
+                className="group rounded-2xl p-4 bg-white border border-slate-200/80 hover:border-[#2563EB]/45 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3.5"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#0B1F44] group-hover:bg-[#0B1F44] group-hover:text-white flex items-center justify-center transition-colors">
-                  <Icon size={18} />
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#0B1F44] group-hover:bg-[#0B1F44] group-hover:text-white flex items-center justify-center transition-colors">
+                    <Icon size={18} />
+                  </div>
+                  {card.badge !== undefined && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#2563EB] text-white text-[11px] font-bold">
+                      {card.badge}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-end justify-between gap-2">
                   <div>
@@ -336,7 +335,9 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {projects.map((project, idx) => {
                 const { label: statusLabel, isOpen } = formatProjectStatus(project.status);
-                const avatarCount = Math.min(Math.max(project.teamSize || 1, 1), 4);
+                const joinedMembers = getJoinedMembers(project);
+                const visibleMembers = joinedMembers.slice(0, 4);
+                const coverSrc = project.imageUrl || PROJECT_COVERS[idx % PROJECT_COVERS.length];
                 return (
                   <Link
                     key={project.id}
@@ -347,7 +348,7 @@ export default function DashboardPage() {
                       {/* Cover Image + Floating Status Pill */}
                       <div className="relative h-32 w-full overflow-hidden bg-[#081632]">
                         <img
-                          src={PROJECT_COVERS[idx % PROJECT_COVERS.length]}
+                          src={coverSrc}
                           alt={project.title}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
@@ -378,35 +379,40 @@ export default function DashboardPage() {
                       </div>
                     </div>
 
-                    {/* Footer: Member Avatars + Count + Circular Arrow */}
-                    <div className="px-4 pb-4 pt-2 flex items-center justify-between">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                    {/* Footer: Only Real Joined Members + Count + Circular Arrow */}
+                    <div className="px-4 pb-4 pt-2 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="flex -space-x-1.5 shrink-0">
-                          {Array.from({ length: avatarCount }).map((_, aIdx) => {
-                            const memberStudent = topStudents[aIdx];
-                            const initial = memberStudent
-                              ? memberStudent.name.charAt(0).toUpperCase()
-                              : project.title.charAt(0).toUpperCase();
+                          {visibleMembers.map((member, aIdx) => {
                             const bgColors = [
                               'bg-[#0B1F44]',
                               'bg-[#1D4ED8]',
                               'bg-[#0F295C]',
                               'bg-[#2563EB]',
                             ];
-                            return (
+                            return member.avatarUrl ? (
+                              <img
+                                key={member.id}
+                                src={member.avatarUrl}
+                                alt={member.name}
+                                title={member.name}
+                                className="w-6 h-6 rounded-full object-cover border-2 border-white shrink-0"
+                              />
+                            ) : (
                               <span
-                                key={aIdx}
+                                key={member.id}
+                                title={member.name}
                                 className={`w-6 h-6 rounded-full ${
                                   bgColors[aIdx % bgColors.length]
-                                } text-white text-[10px] font-bold flex items-center justify-center border-2 border-white`}
+                                } text-white text-[10px] font-bold flex items-center justify-center border-2 border-white shrink-0`}
                               >
-                                {initial}
+                                {member.name.charAt(0).toUpperCase()}
                               </span>
                             );
                           })}
                         </div>
-                        <span className="text-xs font-medium text-slate-500 truncate">
-                          {project.teamSize} {project.teamSize === 1 ? 'member' : 'members'}
+                        <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
+                          {joinedMembers.length}/{project.teamSize} joined
                         </span>
                       </div>
                       <span className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] group-hover:bg-[#0B1F44] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
@@ -541,9 +547,17 @@ export default function DashboardPage() {
                       >
                         #{idx + 1}
                       </span>
-                      <div className="w-7 h-7 rounded-full bg-[#173063] border border-white/15 text-white text-xs font-bold flex items-center justify-center shrink-0">
-                        {student.name.charAt(0).toUpperCase()}
-                      </div>
+                      {student.avatarUrl ? (
+                        <img
+                          src={student.avatarUrl}
+                          alt={student.name}
+                          className="w-7 h-7 rounded-full object-cover border border-white/20 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-7 h-7 rounded-full bg-[#173063] border border-white/15 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                          {student.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
                       <span className="text-xs font-semibold !text-white truncate">
                         {student.name}
                       </span>

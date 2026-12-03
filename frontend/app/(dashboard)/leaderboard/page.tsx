@@ -19,7 +19,11 @@ const SPECIALIZATION_FILTERS = ['All', 'AI', 'IT', 'Cybersecurity', 'Networking'
 function isSuperAdmin(student: Student): boolean {
   const spec = (student.specialization || '').toLowerCase();
   const name = (student.name || '').toLowerCase();
-  return spec === 'super admin' || name === 'system administration' || name === 'super admin';
+  return (
+    spec.includes('super admin') ||
+    name.includes('super admin') ||
+    name.includes('system administration')
+  );
 }
 
 export default function LeaderboardPage() {

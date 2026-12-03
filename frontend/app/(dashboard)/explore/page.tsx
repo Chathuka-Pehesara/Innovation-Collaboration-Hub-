@@ -25,17 +25,34 @@ function formatProjectStatus(status: string): { label: string; isOpen: boolean }
   return { label, isOpen };
 }
 
+interface ProjectMemberUser {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
 interface Project {
   id: string;
   title: string;
   description: string;
+  imageUrl?: string | null;
   status: string;
   teamSize: number;
   createdAt: string;
   category?: { name: string } | null;
+  owner?: ProjectMemberUser | null;
+  team?: {
+    members?: Array<{ user: ProjectMemberUser }>;
+  } | null;
   tags?: Array<{ tag: { name: string } }>;
   skills?: Array<{ skill: { name: string } }>;
   aiResult?: { score: number; suggestions: string } | null;
+}
+
+function getJoinedMembers(project: Project): ProjectMemberUser[] {
+  const teamMembers = project.team?.members?.map((m) => m.user).filter(Boolean) || [];
+  if (teamMembers.length > 0) return teamMembers;
+  return project.owner ? [project.owner] : [];
 }
 
 interface Category {
@@ -269,7 +286,9 @@ export default function ExplorePage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((proj, idx) => {
               const { label: statusLabel, isOpen } = formatProjectStatus(proj.status);
-              const avatarCount = Math.min(Math.max(proj.teamSize || 1, 1), 4);
+              const joinedMembers = getJoinedMembers(proj);
+              const visibleMembers = joinedMembers.slice(0, 4);
+              const coverSrc = proj.imageUrl || PROJECT_COVERS[idx % PROJECT_COVERS.length];
               return (
                 <div
                   key={proj.id}
@@ -282,7 +301,7 @@ export default function ExplorePage() {
                       className="block relative h-36 w-full overflow-hidden bg-[#081632]"
                     >
                       <img
-                        src={PROJECT_COVERS[idx % PROJECT_COVERS.length]}
+                        src={coverSrc}
                         alt={proj.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -333,31 +352,40 @@ export default function ExplorePage() {
                     </div>
                   </div>
 
-                  {/* Card Footer */}
-                  <div className="px-5 pb-4 pt-3 flex items-center justify-between gap-3 border-t border-slate-100">
+                  {/* Card Footer: Only Real Joined Members */}
+                  <div className="px-5 pb-4 pt-3 flex items-center justify-between gap-2 border-t border-slate-100">
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="flex -space-x-1.5 shrink-0">
-                        {Array.from({ length: avatarCount }).map((_, aIdx) => {
+                        {visibleMembers.map((member, aIdx) => {
                           const bgColors = [
                             'bg-[#0B1F44]',
                             'bg-[#1D4ED8]',
                             'bg-[#0F295C]',
                             'bg-[#2563EB]',
                           ];
-                          return (
+                          return member.avatarUrl ? (
+                            <img
+                              key={member.id}
+                              src={member.avatarUrl}
+                              alt={member.name}
+                              title={member.name}
+                              className="w-6 h-6 rounded-full object-cover border-2 border-white shrink-0"
+                            />
+                          ) : (
                             <span
-                              key={aIdx}
+                              key={member.id}
+                              title={member.name}
                               className={`w-6 h-6 rounded-full ${
                                 bgColors[aIdx % bgColors.length]
-                              } text-white text-[10px] font-bold flex items-center justify-center border-2 border-white`}
+                              } text-white text-[10px] font-bold flex items-center justify-center border-2 border-white shrink-0`}
                             >
-                              {proj.title.charAt(0).toUpperCase()}
+                              {member.name.charAt(0).toUpperCase()}
                             </span>
                           );
                         })}
                       </div>
-                      <span className="text-xs font-medium text-slate-500 truncate">
-                        {proj.teamSize} {proj.teamSize === 1 ? 'member' : 'members'}
+                      <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
+                        {joinedMembers.length}/{proj.teamSize} joined
                       </span>
                     </div>
 

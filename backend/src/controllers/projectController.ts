@@ -16,16 +16,27 @@ export const createProject = async (req: Request, res: Response, next: NextFunct
       return;
     }
 
-    const { title, description, categoryId, teamSize } = req.body;
+    const { title, description, categoryId, teamSize, imageUrl } = req.body;
     const parsedTeamSize = parseInt(teamSize);
     const project = await prisma.project.create({
       data: {
         title,
         description,
+        imageUrl: imageUrl || null,
         categoryId: categoryId || null,
         ownerId: userId,
-        teamSize: !isNaN(parsedTeamSize) ? parsedTeamSize : 1
-      }
+        teamSize: !isNaN(parsedTeamSize) ? parsedTeamSize : 1,
+        team: {
+          create: {
+            members: {
+              create: {
+                userId,
+                role: 'LEAD'
+              }
+            }
+          }
+        }
+      } as any
     });
     res.status(201).json(project);
   } catch (error) {
@@ -66,7 +77,17 @@ export const getProjects = async (req: Request, res: Response, next: NextFunctio
         include: {
           category: true,
           tags: { include: { tag: true } },
-          skills: { include: { skill: true } }
+          skills: { include: { skill: true } },
+          owner: { select: { id: true, name: true, avatarUrl: true } },
+          team: {
+            include: {
+              members: {
+                include: {
+                  user: { select: { id: true, name: true, avatarUrl: true } }
+                }
+              }
+            }
+          }
         },
         skip,
         take: limitNum,
@@ -97,7 +118,17 @@ export const getProjectById = async (req: Request, res: Response, next: NextFunc
         category: true,
         tags: { include: { tag: true } },
         skills: { include: { skill: true } },
-        aiResult: true
+        aiResult: true,
+        owner: { select: { id: true, name: true, avatarUrl: true } },
+        team: {
+          include: {
+            members: {
+              include: {
+                user: { select: { id: true, name: true, avatarUrl: true } }
+              }
+            }
+          }
+        }
       }
     });
     if (!project) {
@@ -123,16 +154,17 @@ export const updateProject = async (req: AuthRequest, res: Response, next: NextF
       return;
     }
 
-    const { title, description, categoryId, teamSize } = req.body;
+    const { title, description, categoryId, teamSize, imageUrl } = req.body;
     const parsedTeamSize = teamSize ? parseInt(teamSize) : undefined;
     const project = await prisma.project.update({
       where: { id: projectId },
       data: { 
         title, 
         description, 
+        imageUrl: imageUrl === undefined ? undefined : (imageUrl || null),
         categoryId: categoryId === undefined ? undefined : (categoryId || null),
         teamSize: parsedTeamSize !== undefined && !isNaN(parsedTeamSize) ? parsedTeamSize : undefined
-      }
+      } as any
     });
     res.json(project);
   } catch (error) {
