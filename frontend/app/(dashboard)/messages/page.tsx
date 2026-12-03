@@ -7,21 +7,26 @@ import { useChatStore } from '../../../lib/store/chatStore';
 import { initSocket, disconnectSocket } from '../../../lib/sockets/chatSocket';
 
 export default function MessagesPage() {
-  const { fetchConversations, activeChatId, onlineUsers } = useChatStore();
+  const { fetchConversations, setActiveChatId } = useChatStore();
   const [activeUser, setActiveUser] = useState<string | null>(null);
 
-  // Read current active user ID from URL query or localStorage, fallback to a default for demo
+  // Read current active user ID and optional ?dm= target from URL query
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const searchParams = new URLSearchParams(window.location.search);
       const queryUserId = searchParams.get('userId');
+      const dmTarget = searchParams.get('dm');
       const storedUserId = localStorage.getItem('userId');
-      
+
       const currentUserId = queryUserId || storedUserId || 'user_123';
       setActiveUser(currentUserId);
       localStorage.setItem('userId', currentUserId);
+
+      if (dmTarget) {
+        setActiveChatId(`dm_${dmTarget}`);
+      }
     }
-  }, []);
+  }, [setActiveChatId]);
 
   // Connect socket and fetch chats
   useEffect(() => {

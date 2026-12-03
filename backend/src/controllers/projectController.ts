@@ -126,6 +126,11 @@ export const getProjectById = async (req: Request, res: Response, next: NextFunc
               include: {
                 user: { select: { id: true, name: true, avatarUrl: true } }
               }
+            },
+            invites: {
+              include: {
+                user: { select: { id: true, name: true, avatarUrl: true } }
+              }
             }
           }
         }
