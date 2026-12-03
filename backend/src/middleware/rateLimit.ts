@@ -29,8 +29,8 @@ export const rateLimiter = (options: RateLimitOptions) => {
         return next();
       }
 
-      // Track by combination of IP and Email (if applicable) to avoid blanket-blocking safe IPs
-      const ip = (req.ip || req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').toString();
+      // Track by req.ip (respects Express trust proxy setting, prevents X-Forwarded-For spoofing)
+      const ip = (req.ip || req.socket.remoteAddress || 'unknown').toString();
       const identifier = req.body?.email ? `${ip}:${req.body.email}` : ip;
       const key = `${keyPrefix}:${identifier}`;
 

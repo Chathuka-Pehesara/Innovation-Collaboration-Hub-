@@ -5,7 +5,16 @@ import { usePathname } from 'next/navigation';
 import { mentorChatApi, ChatMessage, MentorContext } from '@/lib/api/aiApi';
 import { useAuthStore } from '@/lib/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, Sparkles, X, Send } from 'lucide-react';
+import {
+  MessageSquare,
+  X,
+  Send,
+  GraduationCap,
+  Code2,
+  Users,
+  Lightbulb,
+  ChevronDown,
+} from 'lucide-react';
 
 interface MentorChatProps {
   projectContext?: MentorContext;
@@ -16,7 +25,8 @@ type MentorTopic = 'general' | 'technical_planning' | 'team_building' | 'idea_re
 interface MentorOption {
   value: MentorTopic;
   label: string;
-  avatar: string;
+  role: string;
+  Icon: typeof GraduationCap;
   description: string;
   initialGreeting: string;
 }
@@ -24,40 +34,48 @@ interface MentorOption {
 const MENTORS: MentorOption[] = [
   {
     value: 'general',
-    label: 'Dr. Evelyn (Success Mentor)',
-    avatar: '👩‍🏫',
+    label: 'Dr. Evelyn',
+    role: 'Success Mentor',
+    Icon: GraduationCap,
     description: 'Specializes in project milestones, timelines, and academic requirements.',
-    initialGreeting: 'Hello! I am Dr. Evelyn. I am here to help you scope your project, manage your timeline, and reach your milestones. What are we building?',
+    initialGreeting:
+      'Hello! I am Dr. Evelyn. I am here to help you scope your project, manage your timeline, and reach your milestones. What are we building?',
   },
   {
     value: 'technical_planning',
-    label: 'Devon (Tech Architect)',
-    avatar: '💻',
+    label: 'Devon',
+    role: 'Tech Architect',
+    Icon: Code2,
     description: 'Expert in system design, technology stacks, databases, and APIs.',
-    initialGreeting: 'Hey there! I\'m Devon. Let\'s talk stacks. Tell me your project idea, and I can help map out your system architecture, choose databases, or design schemas.',
+    initialGreeting:
+      "Hey there! I'm Devon. Let's talk stacks. Tell me your project idea, and I can help map out your system architecture, choose databases, or design schemas.",
   },
   {
     value: 'team_building',
-    label: 'Coach Marcus (Team Lead)',
-    avatar: '🤝',
+    label: 'Coach Marcus',
+    role: 'Team Lead',
+    Icon: Users,
     description: 'Expert in group synergy, roles distribution, and task assignment.',
-    initialGreeting: 'Hi! Coach Marcus here. A great project starts with a balanced team. Tell me what skills you need, and let\'s structure roles and plan your teamwork.',
+    initialGreeting:
+      "Hi! Coach Marcus here. A great project starts with a balanced team. Tell me what skills you need, and let's structure roles and plan your teamwork.",
   },
   {
     value: 'idea_refinement',
-    label: 'Zara (Innovation Catalyst)',
-    avatar: '✨',
+    label: 'Zara',
+    role: 'Innovation Catalyst',
+    Icon: Lightbulb,
     description: 'Focused on refinement, market need, pitches, and uniqueness.',
-    initialGreeting: 'Welcome! I\'m Zara. Let\'s polish your concept. I can help refine your value proposition, find your target audience, and make your idea stand out.',
+    initialGreeting:
+      "Welcome! I'm Zara. Let's polish your concept. I can help refine your value proposition, find your target audience, and make your idea stand out.",
   },
 ];
 
 export default function MentorChat({ projectContext }: MentorChatProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeMentor, setActiveMentor] = useState<MentorOption>(MENTORS[0]);
+  const [mentorMenuOpen, setMentorMenuOpen] = useState(false);
   const pathname = usePathname();
 
-  // Automatically open the chatbox if routed to /messages?mentor=true
   useEffect(() => {
     if (typeof window !== 'undefined' && pathname === '/messages') {
       const searchParams = new URLSearchParams(window.location.search);
@@ -66,27 +84,20 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
       }
     }
   }, [pathname]);
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  
+
   const { user } = useAuthStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Initialize messages when mentor changes
   useEffect(() => {
-    setMessages([
-      { role: 'assistant', content: activeMentor.initialGreeting }
-    ]);
-    setSuggestions([
-      'How do I start?',
-      'Suggest a stack',
-      'What roles do I need?'
-    ]);
+    setMessages([{ role: 'assistant', content: activeMentor.initialGreeting }]);
+    setSuggestions(['How do I start?', 'Suggest a stack', 'What roles do I need?']);
   }, [activeMentor]);
 
-  // Scroll to bottom on new messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
@@ -101,26 +112,19 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
     setSuggestions([]);
 
     try {
-      // Map current list to history format matching api
-      const history = messages.slice(1); // omit initial greeting
-
-      // Enriched context
+      const history = messages.slice(1);
       const context: MentorContext = {
         project_title: projectContext?.project_title || '',
         project_description: projectContext?.project_description || '',
         user_skills: user?.specialization ? [user.specialization] : [],
         team_stage: projectContext?.team_stage || 'forming',
         project_type: activeMentor.value === 'technical_planning' ? 'web_app' : undefined,
-        ...projectContext
+        ...projectContext,
       };
 
       const response = await mentorChatApi(textToSend, history, context);
-      
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: response.reply }
-      ]);
-      
+      setMessages((prev) => [...prev, { role: 'assistant', content: response.reply }]);
+
       if (response.suggestions && response.suggestions.length > 0) {
         setSuggestions(response.suggestions);
       } else if (response.follow_up_questions && response.follow_up_questions.length > 0) {
@@ -132,79 +136,124 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
         ...prev,
         {
           role: 'assistant',
-          content: 'Oops, my neural circuits got crossed! Please try sending that message again.'
-        }
+          content: 'Unable to reach the mentor service right now. Please try again.',
+        },
       ]);
     } finally {
       setLoading(false);
     }
   };
 
+  const ActiveIcon = activeMentor.Icon;
+
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
-      {/* Chat window panel */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 30 }}
+            initial={{ opacity: 0, scale: 0.94, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 30 }}
-            transition={{ type: 'spring', duration: 0.5, bounce: 0.25 }}
-            className="w-80 sm:w-96 h-[510px] bg-white/95 dark:bg-[#161822]/95 backdrop-blur-xl border border-amber-900/10 dark:border-white/10 rounded-2xl shadow-2xl flex flex-col mb-4 overflow-hidden"
+            exit={{ opacity: 0, scale: 0.94, y: 20 }}
+            transition={{ type: 'spring', duration: 0.35, bounce: 0.2 }}
+            className="w-80 sm:w-96 h-[520px] bg-white border border-slate-200/90 rounded-3xl shadow-[0_24px_60px_-15px_rgba(8,22,50,0.3)] flex flex-col mb-4 overflow-hidden"
           >
-            {/* Header */}
-            <div className="p-4 border-b border-amber-900/5 bg-amber-500/10 dark:border-white/5 dark:bg-[#1C1F2E]/65 flex flex-col gap-2">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">{activeMentor.avatar}</span>
-                  <div>
-                    <h4 className="text-slate-900 dark:text-white font-bold text-sm tracking-tight">{activeMentor.label}</h4>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider">AI Mentor</span>
+            {/* Dark-Navy Co Hub Header */}
+            <div className="relative bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] p-4 text-white shrink-0">
+              <div className="flex justify-between items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center p-1.5 shrink-0">
+                    <img
+                      src="/lion-watermark.png"
+                      alt="Co Hub"
+                      className="w-full h-full object-contain brightness-0 invert"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="!text-white font-bold text-sm tracking-tight truncate">
+                      {activeMentor.label}
+                    </h4>
+                    <span className="text-[11px] text-blue-200 font-medium">
+                      {activeMentor.role}
+                    </span>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsOpen(false)}
-                  className="text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-white transition-colors p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+                  aria-label="Close mentor chat"
+                  className="text-blue-200 hover:text-white transition-colors p-1.5 rounded-xl hover:bg-white/10 cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Mentor Dropdown Selector */}
-              <div className="flex items-center justify-between gap-1.5 mt-1 border-t border-amber-900/5 dark:border-white/5 pt-2">
-                <span className="text-[10px] text-slate-500 dark:text-gray-500 font-bold uppercase shrink-0">Consult Expert:</span>
-                <select
-                  value={activeMentor.value}
-                  onChange={(e) => {
-                    const selected = MENTORS.find((m) => m.value === e.target.value);
-                    if (selected) setActiveMentor(selected);
-                  }}
-                  className="bg-white border border-amber-900/15 rounded px-1.5 py-0.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 font-medium cursor-pointer max-w-[190px] truncate dark:bg-white/5 dark:border-white/10 dark:text-white"
+              {/* Mentor Switcher */}
+              <div className="relative mt-3 pt-2.5 border-t border-white/15">
+                <button
+                  type="button"
+                  onClick={() => setMentorMenuOpen((prev) => !prev)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs text-white font-medium transition-colors cursor-pointer"
                 >
-                  {MENTORS.map((m) => (
-                    <option key={m.value} value={m.value} className="bg-white text-slate-900 dark:bg-[#1C1F2E] dark:text-white">
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+                  <span className="truncate">
+                    Switch Mentor: <strong className="font-semibold">{activeMentor.label}</strong>
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={`shrink-0 transition-transform ${mentorMenuOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {mentorMenuOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-xl p-1.5 z-30">
+                    {MENTORS.map((m) => {
+                      const MIcon = m.Icon;
+                      const isSelected = m.value === activeMentor.value;
+                      return (
+                        <button
+                          key={m.value}
+                          type="button"
+                          onClick={() => {
+                            setActiveMentor(m);
+                            setMentorMenuOpen(false);
+                          }}
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer text-left ${
+                            isSelected
+                              ? 'bg-[#0B1F44] text-white'
+                              : 'text-[#0B1F44] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
+                          }`}
+                        >
+                          <MIcon size={14} className="shrink-0" />
+                          <span className="truncate font-semibold">{m.label}</span>
+                          <span
+                            className={`ml-auto text-[10px] ${
+                              isSelected ? 'text-blue-200' : 'text-slate-400'
+                            }`}
+                          >
+                            {m.role}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Messages area */}
-            <div className="flex-1 p-4 overflow-y-auto space-y-4">
+            <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#F8FAFC]">
               {messages.map((msg, i) => {
                 const isUser = msg.role === 'user';
                 return (
                   <div key={i} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                     <div
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
+                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                         isUser
-                          ? 'bg-gradient-to-r from-orange-500 to-amber-600 text-white border-transparent rounded-br-none shadow-md shadow-orange-500/20'
-                          : 'bg-orange-50 border-orange-200/60 text-orange-950 dark:border-transparent rounded-bl-none dark:bg-white/5 dark:border-white/5 dark:text-gray-200'
+                          ? 'bg-[#0B1F44] text-white rounded-br-xs shadow-sm'
+                          : 'bg-white border border-slate-200/80 text-[#0B1F44] rounded-bl-xs shadow-2xs'
                       }`}
                     >
                       {!isUser && i === 0 && (
-                        <p className="text-[9px] text-slate-500 font-extrabold uppercase mb-1.5 tracking-wider border-b border-amber-900/5 dark:border-white/5 pb-1 dark:text-gray-500">
+                        <p className="text-[10px] text-[#2563EB] font-bold uppercase mb-1.5 tracking-wider border-b border-slate-100 pb-1">
                           {activeMentor.description}
                         </p>
                       )}
@@ -216,24 +265,34 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
 
               {loading && (
                 <div className="flex justify-start">
-                  <div className="bg-amber-950/5 border border-amber-900/10 text-amber-900 rounded-2xl rounded-bl-none px-4 py-3 flex gap-1 items-center dark:bg-white/5 dark:border-white/5 dark:text-gray-400">
-                    <span className="w-1.5 h-1.5 bg-amber-900/50 rounded-full animate-bounce dark:bg-gray-450" style={{ animationDelay: '0ms' }} />
-                    <span className="w-1.5 h-1.5 bg-amber-900/50 rounded-full animate-bounce dark:bg-gray-450" style={{ animationDelay: '150ms' }} />
-                    <span className="w-1.5 h-1.5 bg-amber-900/50 rounded-full animate-bounce dark:bg-gray-450" style={{ animationDelay: '300ms' }} />
+                  <div className="bg-white border border-slate-200/80 rounded-2xl rounded-bl-xs px-4 py-3 flex gap-1.5 items-center shadow-2xs">
+                    <span
+                      className="w-1.5 h-1.5 bg-[#2563EB] rounded-full animate-bounce"
+                      style={{ animationDelay: '0ms' }}
+                    />
+                    <span
+                      className="w-1.5 h-1.5 bg-[#2563EB] rounded-full animate-bounce"
+                      style={{ animationDelay: '150ms' }}
+                    />
+                    <span
+                      className="w-1.5 h-1.5 bg-[#2563EB] rounded-full animate-bounce"
+                      style={{ animationDelay: '300ms' }}
+                    />
                   </div>
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Quick suggestions area */}
+            {/* Quick suggestions */}
             {suggestions.length > 0 && (
-              <div className="px-4 py-2 bg-amber-950/5 dark:bg-black/10 flex flex-wrap gap-1.5 shrink-0 border-t border-amber-900/10 dark:border-white/5 max-h-[80px] overflow-y-auto">
+              <div className="px-4 py-2.5 bg-white flex flex-wrap gap-1.5 shrink-0 border-t border-slate-100 max-h-[80px] overflow-y-auto">
                 {suggestions.map((sug, i) => (
                   <button
                     key={i}
+                    type="button"
                     onClick={() => handleSend(sug)}
-                    className="px-2 py-0.5 rounded-full border border-orange-300 hover:border-orange-500 bg-white hover:bg-orange-50 text-[10px] text-orange-700 hover:text-orange-900 font-bold transition-all text-left truncate max-w-[200px] shadow-sm"
+                    className="px-2.5 py-1 rounded-full border border-blue-200/80 hover:border-[#2563EB] bg-[#EFF6FF] hover:bg-[#2563EB] text-[11px] text-[#2563EB] hover:text-white font-semibold transition-all text-left truncate max-w-[210px] cursor-pointer"
                   >
                     {sug}
                   </button>
@@ -247,20 +306,20 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
                 e.preventDefault();
                 handleSend(input);
               }}
-              className="p-3 border-t border-amber-950/15 dark:border-white/5 bg-amber-50/60 dark:bg-[#11131C] flex gap-2"
+              className="p-3 border-t border-slate-200/80 bg-white flex gap-2 items-center"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={`Ask ${activeMentor.label.split(' ')[0]}...`}
-                className="flex-1 px-3.5 py-2.5 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500/30 bg-white/95 border border-orange-200/60 text-orange-950 font-medium placeholder-orange-900/40 shadow-inner"
+                placeholder={`Ask ${activeMentor.label}...`}
+                className="flex-1 px-3.5 py-2.5 text-xs rounded-full focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15 focus:border-[#2563EB] bg-[#F8FAFC] border border-slate-200 text-[#0B1F44] font-medium placeholder-slate-400"
                 disabled={loading}
               />
               <button
                 type="submit"
                 disabled={loading || !input.trim()}
-                className="bg-orange-500 text-white rounded-xl px-3.5 py-2 hover:bg-orange-600 shadow-md transition-colors shrink-0 disabled:opacity-40"
+                className="bg-[#0B1F44] hover:bg-[#16336B] text-white rounded-full p-2.5 shadow-sm transition-all hover:-translate-y-0.5 shrink-0 disabled:opacity-40 disabled:hover:translate-y-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -269,14 +328,14 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
         )}
       </AnimatePresence>
 
-      {/* Floating Action Button */}
+      {/* Co Hub Floating Action Button */}
       <motion.button
         onClick={() => setIsOpen(!isOpen)}
-        whileHover={{ scale: 1.08, rotate: isOpen ? -90 : 0 }}
-        whileTap={{ scale: 0.93 }}
+        whileHover={{ scale: 1.06 }}
+        whileTap={{ scale: 0.94 }}
         transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-        className="w-14 h-14 rounded-full bg-gradient-to-tr from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 flex items-center justify-center text-white shadow-xl shadow-orange-500/30 relative border border-white/20 group cursor-pointer"
-        title="Consult AI Mentor"
+        className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#081632] via-[#0B1F44] to-[#2563EB] hover:shadow-[0_12px_28px_-4px_rgba(37,99,235,0.45)] flex items-center justify-center text-white shadow-xl shadow-[#081632]/30 relative border-2 border-white/25 group cursor-pointer"
+        title="Consult Co Hub Mentor"
       >
         <AnimatePresence mode="wait">
           {isOpen ? (
@@ -287,29 +346,26 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
               exit={{ rotate: 45, opacity: 0 }}
               transition={{ duration: 0.15 }}
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             </motion.div>
           ) : (
             <motion.div
-              key="bot"
-              initial={{ scale: 0.6, opacity: 0 }}
+              key="lion"
+              initial={{ scale: 0.7, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.6, opacity: 0 }}
+              exit={{ scale: 0.7, opacity: 0 }}
               transition={{ duration: 0.15 }}
-              className="flex items-center justify-center"
+              className="flex items-center justify-center w-8 h-8"
             >
-              <Bot className="w-6 h-6 group-hover:hidden" />
-              <Sparkles className="w-6 h-6 hidden group-hover:block text-amber-200 animate-pulse" />
+              <img
+                src="/lion-watermark.png"
+                alt="Co Hub Mentor"
+                className="w-full h-full object-contain brightness-0 invert group-hover:hidden"
+              />
+              <MessageSquare className="w-5 h-5 hidden group-hover:block" />
             </motion.div>
           )}
         </AnimatePresence>
-
-        {!isOpen && (
-          <span className="absolute -top-1 -right-1 flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-          </span>
-        )}
       </motion.button>
     </div>
   );

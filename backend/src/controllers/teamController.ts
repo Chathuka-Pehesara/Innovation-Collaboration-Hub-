@@ -1,8 +1,21 @@
-import { Request, Response, NextFunction } from 'express';
-import { PrismaClient, TaskStatus, TeamRole, TeamInviteStatus, TeamInviteType } from '@prisma/client';
+import { Response, NextFunction } from 'express';
+import { TaskStatus, TeamRole, TeamInviteStatus, TeamInviteType } from '@prisma/client';
+import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
 
-const prisma = new PrismaClient();
+async function isTeamMember(teamId: string, userId: string): Promise<boolean> {
+  const member = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId, userId } },
+  });
+  return Boolean(member);
+}
+
+async function isTeamLead(teamId: string, userId: string): Promise<boolean> {
+  const member = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId, userId } },
+  });
+  return member?.role === TeamRole.LEAD;
+}
 
 // Helper to log team activity
 async function logActivity(teamId: string, action: string, userId: string) {
@@ -76,6 +89,10 @@ export const sendInvite = async (req: AuthRequest, res: Response, next: NextFunc
     const actorId = req.user?.userId;
     if (!actorId) {
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+    if (!(await isTeamLead(req.params.id, actorId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only team lead can send invites' });
       return;
     }
     
@@ -161,6 +178,22 @@ export const respondToInvite = async (req: AuthRequest, res: Response, next: Nex
       return;
     }
     const inviteId = req.params.inviteId;
+    const existingInvite = await prisma.teamInvite.findUnique({ where: { id: inviteId } });
+    if (!existingInvite) {
+      res.status(404).json({ error: 'Invite not found' });
+      return;
+    }
+
+    const canRespond =
+      existingInvite.type === TeamInviteType.INVITE
+        ? existingInvite.userId === userId
+        : await isTeamLead(existingInvite.teamId, userId);
+
+    if (!canRespond && req.user?.role?.toLowerCase() !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Not authorized to respond to this invite' });
+      return;
+    }
+
     const normalizedStatus = status ? (typeof status === 'string' ? (status.toUpperCase() as TeamInviteStatus) : status) : undefined;
 
     const invite = await prisma.teamInvite.update({
@@ -192,6 +225,10 @@ export const createTask = async (req: AuthRequest, res: Response, next: NextFunc
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
       return;
     }
+    if (!(await isTeamMember(req.params.id, userId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only team members can create tasks' });
+      return;
+    }
 
     const task = await prisma.task.create({
       data: { teamId: req.params.id, title, description, assigneeId }
@@ -210,6 +247,15 @@ export const updateTask = async (req: AuthRequest, res: Response, next: NextFunc
     const userId = req.user?.userId;
     if (!userId) {
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+    const existingTask = await prisma.task.findUnique({ where: { id: req.params.taskId } });
+    if (!existingTask) {
+      res.status(404).json({ error: 'Task not found' });
+      return;
+    }
+    if (!(await isTeamMember(existingTask.teamId, userId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only team members can update tasks' });
       return;
     }
 
@@ -231,6 +277,15 @@ export const deleteTask = async (req: AuthRequest, res: Response, next: NextFunc
     const userId = req.user?.userId;
     if (!userId) {
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+    const existingTask = await prisma.task.findUnique({ where: { id: req.params.taskId } });
+    if (!existingTask) {
+      res.status(404).json({ error: 'Task not found' });
+      return;
+    }
+    if (!(await isTeamMember(existingTask.teamId, userId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only team members can delete tasks' });
       return;
     }
     const task = await prisma.task.delete({
@@ -255,6 +310,10 @@ export const uploadResource = async (req: AuthRequest, res: Response, next: Next
     const userId = req.user?.userId;
     if (!userId) {
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+    if (!(await isTeamMember(req.params.id, userId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only team members can upload resources' });
       return;
     }
     // req.file path is provided by multer middleware
@@ -306,6 +365,10 @@ export const updateMemberRole = async (req: AuthRequest, res: Response, next: Ne
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
       return;
     }
+    if (!(await isTeamLead(req.params.id, actorId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only team lead can update member roles' });
+      return;
+    }
 
     const normalizedRole = role ? (typeof role === 'string' ? (role.toUpperCase() as TeamRole) : role) : undefined;
     const member = await prisma.teamMember.update({
@@ -327,6 +390,14 @@ export const removeMember = async (req: AuthRequest, res: Response, next: NextFu
     const actorId = req.user?.userId;
     if (!actorId) {
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+    if (
+      actorId !== req.params.userId &&
+      !(await isTeamLead(req.params.id, actorId)) &&
+      req.user?.role !== 'admin'
+    ) {
+      res.status(403).json({ error: 'Forbidden: Only team lead or the member can remove membership' });
       return;
     }
 

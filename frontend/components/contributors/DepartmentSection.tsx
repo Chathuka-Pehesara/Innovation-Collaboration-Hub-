@@ -19,45 +19,31 @@ export default function DepartmentSection({
   name,
   leader,
   members,
-  badgeBgColor = 'bg-blue-100 dark:bg-blue-950/60',
-  badgeTextColor = 'text-blue-600 dark:text-blue-400',
 }: DepartmentSectionProps) {
-  const totalContributors = (leader ? 1 : 0) + members.length;
+  const allContributors = [...(leader ? [leader] : []), ...members];
 
   return (
-    <section id={id} className="scroll-mt-24 space-y-6">
+    <section id={id} className="scroll-mt-24 space-y-4">
       {/* Department Header */}
-      <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
         <div className="flex items-center gap-3">
-          <span
-            className={`px-3 py-1 rounded-lg text-xs font-black tracking-wide ${badgeBgColor} ${badgeTextColor} shadow-sm border border-blue-500/20`}
-          >
+          <span className="px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-[#EFF6FF] text-[#2563EB] border border-blue-200/80">
             {badge}
           </span>
-          <h2 className="text-2xl font-black tracking-tight text-[var(--text-primary)] font-display">
+          <h2 className="text-xl font-extrabold tracking-tight text-[#0B1F44] font-display">
             {name}
           </h2>
         </div>
-        <span className="text-xs font-semibold text-[var(--text-secondary)] opacity-80 tracking-wide">
-          {totalContributors} contributor{totalContributors !== 1 ? 's' : ''}
+        <span className="px-3 py-1 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-slate-500 shadow-2xs">
+          {allContributors.length} contributor{allContributors.length !== 1 ? 's' : ''}
         </span>
       </div>
 
-      {/* Cards Layout Grid (Leader on Left, Members on Right) */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Leader Card */}
-        {leader && (
-          <div className="md:col-span-4 lg:col-span-5 h-full">
-            <ContributorCard contributor={leader} />
-          </div>
-        )}
-
-        {/* Right Column: Member Cards */}
-        <div className={`space-y-6 ${leader ? 'md:col-span-8 lg:col-span-7' : 'md:col-span-12'}`}>
-          {members.map((member) => (
-            <ContributorCard key={member.id} contributor={member} />
-          ))}
-        </div>
+      {/* Unified Balanced Grid: Lead & Team Members Together */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {allContributors.map((person) => (
+          <ContributorCard key={person.id} contributor={person} />
+        ))}
       </div>
     </section>
   );

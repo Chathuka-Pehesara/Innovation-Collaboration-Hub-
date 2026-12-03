@@ -14,7 +14,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata = {
-  title: 'Innovation & Collaboration Hub',
+  title: 'Co Hub',
   description: 'A platform for students, mentors, and innovators to collaborate on projects.',
 };
 

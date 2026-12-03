@@ -49,21 +49,12 @@ export default function GlowCard({ children, className = '', tiltEffect = true, 
     }
   };
 
-  // Masked border glowing spotlight
-  const borderBackground = useMotionTemplate`
-    radial-gradient(
-      320px circle at ${mouseX}px ${mouseY}px,
-      var(--accent-primary),
-      transparent 80%
-    )
-  `;
-
-  // Ambient backdrop glow follow
+  // Subtle cursor-tracking ambient highlight (kept behind content at z-0)
   const ambientBackground = useMotionTemplate`
     radial-gradient(
-      350px circle at ${mouseX}px ${mouseY}px,
-      rgba(139, 92, 246, 0.08),
-      transparent 80%
+      280px circle at ${mouseX}px ${mouseY}px,
+      rgba(37, 99, 235, 0.06),
+      transparent 75%
     )
   `;
 
@@ -79,24 +70,12 @@ export default function GlowCard({ children, className = '', tiltEffect = true, 
         perspective: 1000,
         ...props.style,
       }}
-      className={`glass-card p-6 overflow-hidden relative group cursor-pointer ${className}`}
+      className={`glass-card p-6 overflow-hidden relative group cursor-pointer border border-black/10 hover:border-[var(--accent-primary)]/40 transition-colors duration-300 ${className}`}
       {...props}
     >
-      {/* Interactive Border Spotlight Glow */}
-      <motion.div
-        className="absolute inset-[-1px] rounded-[inherit] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"
-        style={{
-          background: borderBackground,
-          WebkitMaskImage: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-          padding: '1px',
-        }}
-      />
-      
       {/* Background Ambient Glow */}
       <motion.div
-        className="absolute -inset-px rounded-[inherit] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-0"
+        className="absolute inset-0 rounded-[inherit] pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-0"
         style={{
           background: ambientBackground,
         }}

@@ -14,6 +14,7 @@ function AuthCallbackHandler() {
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [targetPath, setTargetPath] = useState('');
   const videoRef = useRef<HTMLVideoElement>(null);
+  const handledRef = useRef(false);
 
   useEffect(() => {
     if (showTransition && videoRef.current) {
@@ -33,14 +34,15 @@ function AuthCallbackHandler() {
   }, [showTransition]);
 
   useEffect(() => {
-    // Only run this logic if we haven't already initiated the transition
-    if (showTransition) return;
+    // Only run this logic once
+    if (handledRef.current || showTransition) return;
 
     const token = searchParams.get('token');
     const userStr = searchParams.get('user');
     const isNew = searchParams.get('new') === 'true';
 
     if (token && userStr) {
+      handledRef.current = true;
       try {
         let user;
         try {
@@ -50,6 +52,11 @@ function AuthCallbackHandler() {
         }
 
         setAuth(user, token);
+
+        // Strip sensitive OAuth token from browser history/address bar after reading it
+        if (typeof window !== 'undefined' && window.location.search) {
+          window.history.replaceState({}, '', '/auth/callback');
+        }
 
         let path = '/dashboard';
         if (isNew || !user.specialization) {

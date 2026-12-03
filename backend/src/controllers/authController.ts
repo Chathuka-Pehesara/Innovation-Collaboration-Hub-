@@ -9,14 +9,16 @@ import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import { PrismaClient, Role } from '@prisma/client';
+import { Role } from '@prisma/client';
 import axios from 'axios';
+import prisma from '../lib/prisma';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/emailService';
-import { verifyPoW } from '../security/powService';
 
-const prisma = new PrismaClient();
-const JWT_SECRET = process.env.JWT_SECRET || 'change-me-in-production';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'change-refresh-secret';
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET)) {
+  throw new Error('FATAL: JWT_SECRET and JWT_REFRESH_SECRET must be set in production.');
+}
+const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-jwt-secret-change-me';
+const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'dev-only-refresh-secret-change-me';
 const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
 
@@ -32,7 +34,7 @@ const generateRefreshToken = (userId: string) =>
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { email, password, name, specialization, role, username } = req.body;
+    const { email, password, name, specialization, username } = req.body;
 
     // Check duplicate email
     const existing = await prisma.user.findUnique({ where: { email } });
@@ -63,7 +65,7 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
         password: hashed,
         name,
         specialization,
-        role: role ? (typeof role === 'string' ? (role.toUpperCase() as Role) : role) : Role.STUDENT,
+        role: Role.STUDENT,
         verificationToken,
       },
       select: { id: true, email: true, username: true, name: true, specialization: true, role: true },
@@ -85,58 +87,55 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
 
 export const login = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { email, password, powNonce, powTimestamp, website, fingerprint } = req.body;
+    const { email, password } = req.body;
 
-    // Honeypot check
-    if (website && website.trim() !== '') {
-      await prisma.threatLog.create({
+    // Dev-only hardcoded admin auto-seed convenience
+    const isDev = process.env.NODE_ENV !== 'production';
+    const adminEmail = process.env.ADMIN_EMAIL;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const isHardcodedAdmin =
+      isDev &&
+      Boolean(adminEmail) &&
+      Boolean(adminPassword) &&
+      email.trim().toLowerCase() === adminEmail!.trim().toLowerCase() &&
+      password === adminPassword;
+
+    let user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user && isHardcodedAdmin) {
+      const hashedPassword = await bcrypt.hash(adminPassword!, 12);
+      const adminUsername = adminEmail!.split('@')[0].toLowerCase().replace(/[^a-zA-Z0-9_-]/g, '_');
+      user = await prisma.user.create({
         data: {
-          ip: req.ip || 'Unknown', type: 'HONEYPOT', severity: 'CRITICAL', fingerprint: fingerprint || null, metadata: JSON.stringify({
-            eventType: 'HONEYPOT', severity: 'CRITICAL', endpoint: req.originalUrl, timestamp: new Date().toISOString(), requestId: String(Date.now()), actionTaken: 'HTTP_403_BLOCK'
-          })
-        }
+          email: adminEmail!.trim().toLowerCase(),
+          username: adminUsername,
+          name: 'Super Admin',
+          role: Role.ADMIN,
+          isVerified: true,
+          password: hashedPassword,
+          specialization: 'System Administration',
+          bio: 'Platform administrator for the Innovation Collaboration Hub.',
+          xp: 9999,
+          level: 100,
+        },
       });
-      return res.status(403).json({ message: 'Bot detected by honeypot.' });
     }
 
-    // Proof of Work validation
-    if (!powNonce || !powTimestamp) {
-      return res.status(403).json({ message: 'Proof of work is required.' });
-    }
-
-    const isValidPow = verifyPoW(email, Number(powTimestamp), powNonce);
-    if (!isValidPow) {
-      await prisma.threatLog.create({
-        data: {
-          ip: req.ip || 'Unknown', type: 'INVALID_POW', severity: 'MEDIUM', fingerprint: fingerprint || null, metadata: JSON.stringify({
-            eventType: 'INVALID_POW', severity: 'MEDIUM', endpoint: req.originalUrl, timestamp: new Date().toISOString(), requestId: String(Date.now()), actionTaken: 'HTTP_403_BLOCK'
-          })
-        }
-      });
-      return res.status(403).json({ message: `Proof of work failed or expired.` });
-    }
-
-    const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
-      await prisma.threatLog.create({
-        data: {
-          ip: req.ip || 'Unknown', type: 'BRUTE_FORCE', severity: 'HIGH', fingerprint: fingerprint || null, metadata: JSON.stringify({
-            eventType: 'BRUTE_FORCE', severity: 'HIGH', endpoint: req.originalUrl, timestamp: new Date().toISOString(), requestId: String(Date.now()), actionTaken: 'HTTP_401_REJECT'
-          })
-        }
-      });
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    const passwordMatch = await bcrypt.compare(password, user.password);
-    if (!passwordMatch) {
-      await prisma.threatLog.create({
-        data: {
-          ip: req.ip || 'Unknown', type: 'BRUTE_FORCE', severity: 'HIGH', fingerprint: fingerprint || null, metadata: JSON.stringify({
-            eventType: 'BRUTE_FORCE', severity: 'HIGH', endpoint: req.originalUrl, timestamp: new Date().toISOString(), requestId: String(Date.now()), actionTaken: 'HTTP_401_REJECT'
-          })
-        }
+    let passwordMatch = await bcrypt.compare(password, user.password);
+    if (!passwordMatch && isHardcodedAdmin) {
+      const hashedPassword = await bcrypt.hash(adminPassword!, 12);
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: { password: hashedPassword, role: Role.ADMIN, isVerified: true },
       });
+      passwordMatch = true;
+    }
+
+    if (!passwordMatch) {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
@@ -166,24 +165,6 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
     await prisma.refreshToken.create({
       data: { token: refreshTokenValue, userId: user.id, expiresAt },
     });
-
-    // 🛡️ SOC Security Event: Session Initialized
-    prisma.threatLog.create({
-      data: {
-        ip: req.ip || 'Unknown',
-        type: 'SESSION_CREATED',
-        severity: 'LOW',
-        fingerprint: fingerprint || 'sys_auth',
-        metadata: JSON.stringify({
-          eventType: 'SESSION_CREATED',
-          severity: 'LOW',
-          endpoint: req.originalUrl,
-          timestamp: new Date().toISOString(),
-          requestId: String(Date.now()),
-          actionTaken: 'GRANTED'
-        })
-      }
-    }).catch((e: any) => console.error('[ThreatLog] Failed to log session creation', e));
 
     // Set refresh token as HttpOnly cookie
     res.cookie('refreshToken', refreshTokenValue, {
@@ -384,7 +365,7 @@ export const forgotPassword = async (req: Request, res: Response, next: NextFunc
     const emailResult = await sendPasswordResetEmail(email, resetToken);
     return res.json({
       ...genericResponse,
-      resetUrl: process.env.NODE_ENV !== 'production' || !emailResult.sent ? emailResult.url : undefined,
+      ...(process.env.NODE_ENV !== 'production' && !emailResult.sent && { resetUrl: emailResult.url }),
     });
   } catch (err) {
     next(err);

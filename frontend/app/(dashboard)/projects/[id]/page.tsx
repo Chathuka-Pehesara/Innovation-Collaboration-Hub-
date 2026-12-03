@@ -2,21 +2,63 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 import { evaluateIdeaApi, IdeaEvaluationResponse } from '@/lib/api/aiApi';
+import { useAuthStore } from '@/lib/authStore';
 import IdeaEvaluator from '@/components/ai/IdeaEvaluator';
 import StatusBadge from '@/components/StatusBadge';
 import Toast from '@/components/Toast';
 import CommitRankings from '@/components/cards/CommitRankings';
+import {
+  Users,
+  UserPlus,
+  MessageSquare,
+  ArrowLeft,
+  Calendar,
+  Layers,
+  Tag,
+  Code2,
+  FileText,
+  Cpu,
+  BarChart3,
+  GitCommitHorizontal,
+  Loader2,
+  Check,
+  X,
+  Clock,
+} from 'lucide-react';
+
+interface MemberUser {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+}
+
+interface TeamInvite {
+  id: string;
+  userId: string;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  type: 'INVITE' | 'APPLICATION';
+  user?: MemberUser;
+}
 
 interface Project {
   id: string;
   title: string;
   description: string;
+  imageUrl?: string | null;
   status: string;
   teamSize: number;
+  ownerId: string;
   createdAt: string;
   category?: { name: string } | null;
+  owner?: MemberUser | null;
+  team?: {
+    id: string;
+    members?: Array<{ id: string; role: string; user: MemberUser }>;
+    invites?: TeamInvite[];
+  } | null;
   tags?: Array<{ tag: { name: string } }>;
   skills?: Array<{ skill: { name: string } }>;
   aiResult?: { score: number; suggestions: string } | null;
@@ -25,12 +67,15 @@ interface Project {
 export default function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  
+  const { user } = useAuthStore();
+
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [evaluating, setEvaluating] = useState(false);
+  const [joining, setJoining] = useState(false);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<IdeaEvaluationResponse | null>(null);
-  
+
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
 
@@ -54,7 +99,7 @@ export default function ProjectDetailsPage() {
             strengths: parsedSuggestions.filter((_: any, i: number) => i % 2 === 0).slice(0, 4),
             weaknesses: ['Integration deployment scaling limitations.', 'Database queries optimization requirements.'],
             recommendations: parsedSuggestions.filter((_: any, i: number) => i % 2 !== 0).slice(0, 4),
-            suggested_tech_stack: data.skills?.map((s: any) => s.skill.name) || ['React', 'TypeScript']
+            suggested_tech_stack: data.skills?.map((s: any) => s.skill.name) || ['React', 'TypeScript'],
           });
         } catch (e) {
           console.error(e);
@@ -77,43 +122,114 @@ export default function ProjectDetailsPage() {
       setEvaluating(true);
       const res = await evaluateIdeaApi(project.title, project.description);
       setEvaluation(res);
-      
-      // Update DB
+
       await api.post(`/projects/${project.id}/ai-result`, {
         score: res.overall_score,
-        suggestions: res.recommendations
+        suggestions: res.recommendations,
       });
-      
+
       setToastType('success');
-      setToastMsg('AI analysis complete! Scorecard updated.');
+      setToastMsg('Architecture review complete! Scorecard updated.');
     } catch (err) {
       console.error(err);
       setToastType('error');
-      setToastMsg('AI service evaluation request failed.');
+      setToastMsg('Architecture evaluation request failed.');
     } finally {
       setEvaluating(false);
+    }
+  };
+
+  const handleRequestJoin = async () => {
+    if (!project) return;
+    try {
+      setJoining(true);
+      let teamId = project.team?.id;
+      if (!teamId) {
+        const { data: createdTeam } = await api.post('/teams', { projectId: project.id });
+        teamId = createdTeam.id;
+      }
+      await api.post(`/teams/${teamId}/apply`);
+      setToastType('success');
+      setToastMsg('Join request sent to the project lead!');
+      await fetchProject();
+    } catch (err: any) {
+      setToastType('error');
+      setToastMsg(err.response?.data?.error || 'Could not send join request.');
+    } finally {
+      setJoining(false);
+    }
+  };
+
+  const handleRespondToRequest = async (inviteId: string, status: 'ACCEPTED' | 'DECLINED') => {
+    if (!project?.team?.id) return;
+    try {
+      setRespondingId(inviteId);
+      await api.put(`/teams/${project.team.id}/invite/${inviteId}`, { status });
+      setToastType('success');
+      setToastMsg(status === 'ACCEPTED' ? 'Member accepted into team!' : 'Request declined.');
+      await fetchProject();
+    } catch (err: any) {
+      setToastType('error');
+      setToastMsg(err.response?.data?.error || 'Failed to update request.');
+    } finally {
+      setRespondingId(null);
+    }
+  };
+
+  const handleOpenTeamChat = async () => {
+    if (!project) return;
+    try {
+      let teamId = project.team?.id;
+      if (!teamId) {
+        const { data: createdTeam } = await api.post('/teams', { projectId: project.id });
+        teamId = createdTeam.id;
+      }
+      router.push(
+        `/messages?teamId=${encodeURIComponent(teamId!)}&name=${encodeURIComponent(project.title)}`
+      );
+    } catch (err: any) {
+      setToastType('error');
+      setToastMsg(err.response?.data?.error || 'Could not open team chat.');
     }
   };
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
-        <div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <span className="text-gray-400 text-sm font-medium">Opening workspace details...</span>
+        <div className="w-10 h-10 border-4 border-[#2563EB] border-t-transparent rounded-full animate-spin" />
+        <span className="text-slate-500 text-sm font-medium">Opening workspace details...</span>
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="glass-panel p-16 rounded-2xl text-center text-gray-500">
+      <div className="bg-white border border-slate-200/80 p-16 rounded-3xl text-center text-slate-500 shadow-xs">
         Project space not found.
       </div>
     );
   }
 
+  const joinedMembers: MemberUser[] =
+    project.team?.members && project.team.members.length > 0
+      ? project.team.members.map((m) => m.user)
+      : project.owner
+      ? [project.owner]
+      : [];
+
+  const isOwner = Boolean(user?.id && (user.id === project.owner?.id || user.id === project.ownerId));
+  const isMember = Boolean(user?.id && joinedMembers.some((m) => m.id === user.id));
+  const myInvite = project.team?.invites?.find((inv) => inv.userId === user?.id);
+  const hasPendingRequest = myInvite?.status === 'PENDING';
+  const pendingApplications =
+    project.team?.invites?.filter(
+      (inv) => inv.status === 'PENDING' && inv.type === 'APPLICATION'
+    ) || [];
+
+  const heroImage = project.imageUrl || '/project-cover-1.jpg';
+
   return (
-    <div className="space-y-8 text-left">
+    <div className="space-y-7 text-left max-w-[1440px] mx-auto">
       {toastMsg && (
         <Toast
           message={toastMsg}
@@ -122,77 +238,254 @@ export default function ProjectDetailsPage() {
         />
       )}
 
-      {/* Header Panel */}
-      <div className="glass-panel p-8 rounded-2xl border border-white/8 bg-white/[0.02] flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <StatusBadge status={project.status} />
-            {project.category && (
-              <span className="px-3 py-1 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/15 text-xs font-semibold uppercase tracking-wider">
-                {project.category.name}
-              </span>
-            )}
-          </div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">{project.title}</h1>
-          <p className="text-xs text-gray-500">Created on {new Date(project.createdAt).toLocaleDateString()}</p>
-        </div>
+      {/* Hero Header Banner */}
+      <section className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#081632] via-[#0F295C] to-[#1D4ED8] p-7 md:p-9 text-white shadow-md">
+        <div
+          className="hidden md:block absolute inset-y-0 right-0 w-1/2 bg-cover bg-center opacity-30 pointer-events-none"
+          style={{
+            backgroundImage: `url('${heroImage}')`,
+            maskImage: 'linear-gradient(to left, rgba(0,0,0,0.9), transparent)',
+            WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,0.9), transparent)',
+          }}
+        />
 
-        <div className="flex gap-3">
-          <button
-            onClick={() => router.push('/match')}
-            className="btn-primary py-2.5 px-5 text-sm"
-          >
-            🤝 Assemble Team
-          </button>
-          <button
-            onClick={() => router.push('/explore')}
-            className="btn-secondary py-2.5 px-5 text-sm"
-          >
-            &larr; Back to Feed
-          </button>
+        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <StatusBadge status={project.status} />
+              {project.category && (
+                <span className="px-3 py-1 rounded-full bg-white/15 text-white border border-white/15 text-xs font-semibold tracking-wide backdrop-blur-xs">
+                  {project.category.name}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 text-xs text-blue-100/85 font-medium ml-1">
+                <Calendar size={13} />
+                Created on {new Date(project.createdAt).toLocaleDateString()}
+              </span>
+            </div>
+
+            <h1 className="text-3xl md:text-4xl font-extrabold !text-white tracking-tight font-display">
+              {project.title}
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {!isOwner && !isMember && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRequestJoin}
+                  disabled={joining || hasPendingRequest}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer disabled:opacity-75 disabled:hover:translate-y-0"
+                >
+                  {joining ? (
+                    <Loader2 size={15} className="animate-spin text-[#2563EB]" />
+                  ) : hasPendingRequest ? (
+                    <Clock size={15} className="text-amber-600" />
+                  ) : (
+                    <UserPlus size={15} className="text-[#2563EB]" />
+                  )}
+                  <span>
+                    {joining
+                      ? 'Sending...'
+                      : hasPendingRequest
+                      ? 'Request Pending'
+                      : 'Request to Join'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/messages?dm=${encodeURIComponent(
+                        project.owner?.id || project.ownerId
+                      )}&name=${encodeURIComponent(project.owner?.name || 'Project Lead')}`
+                    )
+                  }
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <MessageSquare size={15} />
+                  <span>Chat with Owner</span>
+                </button>
+              </>
+            )}
+
+            {(isOwner || isMember) && (
+              <button
+                type="button"
+                onClick={handleOpenTeamChat}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+              >
+                <MessageSquare size={15} className="text-[#2563EB]" />
+                <span>Open Team Chat</span>
+              </button>
+            )}
+
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => router.push('/match')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+              >
+                <Users size={15} />
+                <span>Assemble Team</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => router.push('/explore')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+            >
+              <ArrowLeft size={15} />
+              <span>Back to Feed</span>
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="glass-panel p-12 rounded-2xl text-center text-gray-500 text-sm">
-        Project detailed information, milestones, and request actions will appear here.
+      </section>
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left column - details */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        {/* Left column - Workspace Metadata & Members */}
         <div className="lg:col-span-1 space-y-6">
-          {/* Metadata Cards */}
-          <div className="glass-card p-6 border border-white/5 bg-white/[0.01] space-y-4">
-            <h3 className="text-base font-bold text-white pb-3 border-b border-white/5">Workspace Metadata</h3>
-            
-            <div className="space-y-3.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-gray-400">Target Team Size:</span>
-                <span className="text-white font-bold">{project.teamSize} members</span>
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                <Layers size={16} />
               </div>
-              
+              <h3 className="text-base font-bold text-[#0B1F44]">Workspace Metadata</h3>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
+                <span className="text-slate-500 font-semibold flex items-center gap-2">
+                  <Users size={14} className="text-[#2563EB]" />
+                  <span>Target Team Size</span>
+                </span>
+                <span className="text-[#0B1F44] font-bold text-sm whitespace-nowrap">
+                  {joinedMembers.length} / {project.teamSize} members
+                </span>
+              </div>
+
+              {/* Joined Members List */}
               <div className="space-y-2">
-                <span className="text-gray-400 block">Project Tags:</span>
+                <span className="text-slate-500 font-semibold block">
+                  Joined Members ({joinedMembers.length})
+                </span>
+                <div className="space-y-2">
+                  {joinedMembers.map((member) => (
+                    <Link
+                      key={member.id}
+                      href={`/profile/${member.id}`}
+                      className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF]/60 border border-slate-200/70 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {member.avatarUrl ? (
+                          <img
+                            src={member.avatarUrl}
+                            alt={member.name}
+                            className="w-7 h-7 rounded-full object-cover shrink-0"
+                          />
+                        ) : (
+                          <span className="w-7 h-7 rounded-full bg-[#0B1F44] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                            {member.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="text-xs font-semibold text-[#0B1F44] truncate">
+                          {member.name}
+                        </span>
+                      </div>
+                      {member.id === project.ownerId && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[10px] font-bold shrink-0">
+                          Lead
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Owner-only Pending Join Requests */}
+              {isOwner && pendingApplications.length > 0 && (
+                <div className="space-y-2 pt-3 border-t border-slate-100">
+                  <span className="text-[#2563EB] font-bold block">
+                    Pending Join Requests ({pendingApplications.length})
+                  </span>
+                  <div className="space-y-2">
+                    {pendingApplications.map((req) => (
+                      <div
+                        key={req.id}
+                        className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#EFF6FF]/60 border border-blue-200/70"
+                      >
+                        <Link
+                          href={`/profile/${req.userId}`}
+                          className="text-xs font-bold text-[#0B1F44] hover:text-[#2563EB] truncate"
+                        >
+                          {req.user?.name || req.userId}
+                        </Link>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={respondingId === req.id}
+                            onClick={() => handleRespondToRequest(req.id, 'ACCEPTED')}
+                            className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                            title="Accept"
+                          >
+                            <Check size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={respondingId === req.id}
+                            onClick={() => handleRespondToRequest(req.id, 'DECLINED')}
+                            className="p-1.5 rounded-lg bg-rose-500 hover:bg-rose-600 text-white cursor-pointer"
+                            title="Decline"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2 pt-3 border-t border-slate-100">
+                <span className="text-slate-500 font-semibold flex items-center gap-1.5">
+                  <Tag size={13} className="text-[#2563EB]" />
+                  Project Tags
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {project.tags?.map((t) => (
-                    <span key={t.tag.name} className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/10 text-[10px]">
+                    <span
+                      key={t.tag.name}
+                      className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-blue-200/70 text-[11px] font-semibold"
+                    >
                       #{t.tag.name}
                     </span>
                   ))}
                   {(!project.tags || project.tags.length === 0) && (
-                    <span className="text-gray-500 italic text-[11px]">No tags defined</span>
+                    <span className="text-slate-400 italic text-xs">No tags defined</span>
                   )}
                 </div>
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-white/5">
-                <span className="text-gray-400 block">Required Skillsets:</span>
+              <div className="space-y-2 pt-3 border-t border-slate-100">
+                <span className="text-slate-500 font-semibold flex items-center gap-1.5">
+                  <Code2 size={13} className="text-[#2563EB]" />
+                  Required Skillsets
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {project.skills?.map((s) => (
-                    <span key={s.skill.name} className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/10 text-[10px] font-medium">
+                    <span
+                      key={s.skill.name}
+                      className="px-2.5 py-1 rounded-full bg-slate-100 text-[#0B1F44] border border-slate-200/80 text-[11px] font-semibold"
+                    >
                       {s.skill.name}
                     </span>
                   ))}
                   {(!project.skills || project.skills.length === 0) && (
-                    <span className="text-gray-500 italic text-[11px]">No skill requirements defined</span>
+                    <span className="text-slate-400 italic text-xs">No skill requirements defined</span>
                   )}
                 </div>
               </div>
@@ -200,45 +493,59 @@ export default function ProjectDetailsPage() {
           </div>
         </div>
 
-        {/* Right column - description and AI analysis */}
-        <div className="lg:col-span-2 space-y-8">
+        {/* Right column - Description, Analysis & Commit Rankings */}
+        <div className="lg:col-span-2 space-y-6">
           {/* Description Section */}
-          <div className="glass-card p-6 border border-white/5 bg-white/[0.01] space-y-3">
-            <h3 className="text-base font-bold text-white pb-3 border-b border-white/5">Project Description Outline</h3>
-            <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-line">
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                <FileText size={16} />
+              </div>
+              <h3 className="text-base font-bold text-[#0B1F44]">Project Description Outline</h3>
+            </div>
+            <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line">
               {project.description}
             </p>
           </div>
 
-          {/* AI Scorecard Card */}
-          <div className="glass-card p-6 border border-white/5 bg-white/[0.01]">
-            <h3 className="text-base font-bold text-white pb-3 border-b border-white/5 mb-6">AI Architecture Analysis</h3>
-            
+          {/* Architecture Analysis Card */}
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-6">
+              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                <Cpu size={16} />
+              </div>
+              <h3 className="text-base font-bold text-[#0B1F44]">Architecture Analysis</h3>
+            </div>
+
             {evaluation ? (
               <IdeaEvaluator evaluation={evaluation} />
             ) : (
-              <div className="text-center py-10 space-y-4">
-                <div className="w-12 h-12 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto text-xl">
-                  🪄
+              <div className="text-center py-8 space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] border border-blue-200/70 text-[#2563EB] flex items-center justify-center mx-auto">
+                  <BarChart3 size={22} />
                 </div>
-                <div className="max-w-md mx-auto space-y-2">
-                  <h4 className="text-white font-bold text-sm">Analyze Architecture Pitch</h4>
-                  <p className="text-gray-400 text-xs">
-                    Synthesize this project details with standard campus parameters to evaluate strengths, weaknesses, and stack.
+                <div className="max-w-md mx-auto space-y-1.5">
+                  <h4 className="text-[#0B1F44] font-bold text-sm">Analyze Architecture Pitch</h4>
+                  <p className="text-slate-500 text-xs leading-relaxed">
+                    Evaluate strengths, potential bottlenecks, and recommended stack based on your project details.
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={handleRunEvaluation}
                   disabled={evaluating}
-                  className="btn-primary px-6 py-2.5 text-xs mx-auto"
+                  className="btn-primary px-6 py-2.5 text-xs mx-auto disabled:opacity-50"
                 >
                   {evaluating ? (
                     <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Evaluating Pitch...
+                      <Loader2 size={14} className="animate-spin" />
+                      <span>Evaluating Pitch...</span>
                     </>
                   ) : (
-                    <>🪄 Run AI Review</>
+                    <>
+                      <BarChart3 size={14} />
+                      <span>Run Architecture Review</span>
+                    </>
                   )}
                 </button>
               </div>
@@ -246,12 +553,15 @@ export default function ProjectDetailsPage() {
           </div>
 
           {/* Commit Rankings Card */}
-          <div className="glass-card p-6 border border-white/5 bg-white/[0.01]">
-            <h3 className="text-base font-bold text-white pb-3 border-b border-white/5 mb-6">📊 Contributor Commit Rankings</h3>
+          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100 mb-6">
+              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                <GitCommitHorizontal size={16} />
+              </div>
+              <h3 className="text-base font-bold text-[#0B1F44]">Contributor Commit Rankings</h3>
+            </div>
             <CommitRankings projectId={project.id} />
           </div>
-        </div>
-
         </div>
       </div>
     </div>

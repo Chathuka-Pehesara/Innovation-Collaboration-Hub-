@@ -1,8 +1,8 @@
 const statusColors: Record<string, string> = {
-  DRAFT: 'bg-slate-100 text-slate-800 border-slate-200',
-  OPEN: 'bg-blue-50 text-blue-700 border-blue-200',
-  IN_PROGRESS: 'bg-amber-50 text-amber-700 border-amber-200',
-  COMPLETED: 'bg-green-50 text-green-700 border-green-200',
+  DRAFT: 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700',
+  OPEN: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-blue-600/30',
+  IN_PROGRESS: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-600/30',
+  COMPLETED: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-600/30',
 };
 
 interface StatusBadgeProps {
@@ -15,7 +15,7 @@ export default function StatusBadge({ status, className = '' }: StatusBadgeProps
   const colorClass = statusColors[normalizedStatus] || statusColors.DRAFT;
   
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${colorClass} ${className}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border ${colorClass} ${className}`}>
       {status.replace('_', ' ')}
     </span>
   );

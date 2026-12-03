@@ -19,18 +19,38 @@ import PortfolioManager from './PortfolioManager';
 import AvailabilitySettings from './AvailabilitySettings';
 import LoadingSkeleton from '@/components/LoadingSkeleton';
 import EmptyState from '@/components/EmptyState';
+import {
+  User,
+  Edit3,
+  Code2,
+  Briefcase,
+  Calendar,
+  Award,
+  Zap,
+  Clock,
+  Trophy,
+  ExternalLink,
+  ShieldCheck,
+} from 'lucide-react';
+
+type ProfileTab = 'overview' | 'edit' | 'skills' | 'portfolio' | 'availability';
 
 interface ProfileDashboardProps {
   userId: string;
-  defaultTab?: 'overview' | 'edit' | 'avatar' | 'skills' | 'portfolio' | 'availability';
+  defaultTab?: ProfileTab | 'avatar';
 }
 
-export default function ProfileDashboard({ userId, defaultTab = 'overview' }: ProfileDashboardProps) {
+export default function ProfileDashboard({
+  userId,
+  defaultTab = 'overview',
+}: ProfileDashboardProps) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'edit' | 'avatar' | 'skills' | 'portfolio' | 'availability'>(defaultTab);
+  const [activeTab, setActiveTab] = useState<ProfileTab>(
+    defaultTab === 'avatar' ? 'edit' : defaultTab
+  );
 
   useEffect(() => {
     fetchProfile();
@@ -53,283 +73,334 @@ export default function ProfileDashboard({ userId, defaultTab = 'overview' }: Pr
   if (error) return <EmptyState message={error} />;
   if (!profile) return <EmptyState message="Profile not found" />;
 
-  const tabs = [
-    { id: 'overview', label: 'Overview', icon: '👤' },
-    { id: 'edit', label: 'Edit Profile', icon: '✏️' },
-    { id: 'avatar', label: 'Avatar', icon: '📷' },
-    { id: 'skills', label: 'Skills', icon: '⚡' },
-    { id: 'portfolio', label: 'Portfolio', icon: '🎨' },
-    { id: 'availability', label: 'Availability', icon: '📅' },
-  ] as const;
+  const tabs: Array<{ id: ProfileTab; label: string; Icon: typeof User }> = [
+    { id: 'overview', label: 'Overview', Icon: User },
+    { id: 'edit', label: 'Edit Profile', Icon: Edit3 },
+    { id: 'skills', label: 'Skills', Icon: Code2 },
+    { id: 'portfolio', label: 'Portfolio', Icon: Briefcase },
+    { id: 'availability', label: 'Availability', Icon: Calendar },
+  ];
 
   return (
-    <div className="space-y-6 relative z-10 max-w-7xl mx-auto pb-10">
-      {/* Profile Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
+    <div className="space-y-6 relative z-10 w-full max-w-7xl mx-auto pb-10">
+      {/* Dark-Navy Co Hub Hero Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="relative overflow-hidden rounded-3xl bg-white/40 backdrop-blur-xl border border-orange-200/50 p-8 shadow-xl shadow-orange-900/5 flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] p-7 md:p-9 text-white shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
       >
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-400 via-amber-500 to-orange-500" />
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-orange-400/20 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="flex items-center gap-6 relative z-10">
-          <motion.div 
-            whileHover={{ scale: 1.05, rotate: 2 }}
-            className="relative"
-          >
-            {profile.avatarUrl && !imgError ? (
-              <img
-                src={profile.avatarUrl}
-                alt={profile.name}
-                onError={() => setImgError(true)}
-                className="w-24 h-24 rounded-2xl object-cover border-4 border-white/60 shadow-lg"
-              />
-            ) : (
-              <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center font-bold text-4xl text-white shadow-lg border-4 border-white/60">
-                {profile.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div className="absolute -bottom-2 -right-2 bg-white rounded-full p-1 shadow-md">
-              <span className="w-6 h-6 flex items-center justify-center bg-orange-100 text-orange-600 rounded-full text-xs font-bold">
-                {profile.level}
-              </span>
+        <img
+          src="/lion-watermark.png"
+          alt=""
+          aria-hidden="true"
+          className="hidden sm:block absolute right-6 bottom-2 w-48 h-auto opacity-[0.13] pointer-events-none select-none"
+        />
+
+        <div className="flex items-center gap-5 relative z-10">
+          <div className="relative shrink-0">
+            <div className="w-20 h-20 md:w-24 md:h-24 rounded-full p-1 bg-gradient-to-br from-blue-200 to-white/60 shadow-lg">
+              {profile.avatarUrl && !imgError ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.name}
+                  onError={() => setImgError(true)}
+                  className="w-full h-full rounded-full object-cover bg-[#081632]"
+                />
+              ) : (
+                <div className="w-full h-full rounded-full bg-[#0B1F44] flex items-center justify-center font-extrabold text-3xl text-white">
+                  {profile.name.charAt(0).toUpperCase()}
+                </div>
+              )}
             </div>
-          </motion.div>
-          
-          <div className="flex flex-col">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-orange-950 tracking-tight">{profile.name}</h1>
-            <p className="text-orange-700 font-bold tracking-widest uppercase text-xs mt-2 bg-orange-100/50 inline-block px-3 py-1 rounded-full border border-orange-200/50 w-fit">{profile.specialization || 'Student'}</p>
+            <span
+              title={`Level ${profile.level}`}
+              className="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-[#0B1F44] border-2 border-white inline-flex items-center gap-1 text-white text-[11px] font-extrabold shadow-xs"
+            >
+              <Award size={11} className="text-amber-400" />
+              <span>{profile.level}</span>
+            </span>
+          </div>
+
+          <div className="space-y-2 min-w-0">
+            <h1 className="text-2xl md:text-3xl font-extrabold !text-white tracking-tight font-display truncate">
+              {profile.name}
+            </h1>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-white/15 border border-white/20 text-white">
+              <ShieldCheck size={13} className="text-amber-300" />
+              {profile.specialization || 'Student'}
+            </span>
           </div>
         </div>
-        
-        <div className="relative z-10">
-          <motion.div 
-            whileHover={{ scale: 1.05 }}
-            className="px-6 py-3 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-600 border border-orange-400/50 shadow-lg shadow-orange-500/25 flex flex-col items-center justify-center text-white"
-          >
-            <span className="text-[10px] font-bold uppercase tracking-widest opacity-80 mb-0.5">Total XP</span>
-            <span className="text-2xl font-black">{profile.xp}</span>
-          </motion.div>
+
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs flex items-center gap-3 text-white">
+            <div className="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+              <Zap size={18} />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                Total XP
+              </p>
+              <p className="text-xl font-extrabold !text-white leading-tight">
+                {profile.xp.toLocaleString()}
+              </p>
+            </div>
+          </div>
         </div>
       </motion.div>
 
       {/* Tabs Menu */}
-      <motion.div 
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-        className="bg-white/40 backdrop-blur-md rounded-2xl border border-orange-200/50 p-2 shadow-sm flex overflow-x-auto gap-2 scrollbar-none"
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`relative px-5 py-3 text-sm font-bold rounded-xl transition-all whitespace-nowrap cursor-pointer z-10 flex-1 flex justify-center items-center gap-2 ${
-              activeTab === tab.id
-                ? 'text-orange-900 shadow-sm'
-                : 'text-orange-900/50 hover:text-orange-900 hover:bg-orange-500/5'
-            }`}
-          >
-            {activeTab === tab.id && (
-              <motion.div 
-                layoutId="activeTab"
-                className="absolute inset-0 bg-white rounded-xl border border-orange-200/50 shadow-sm -z-10"
-                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-              />
-            )}
-            <span className="text-lg">{tab.icon}</span> 
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </motion.div>
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-2xs flex overflow-x-auto gap-1.5">
+        {tabs.map((tab) => {
+          const Icon = tab.Icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative px-4 py-2.5 text-xs md:text-sm font-semibold rounded-xl transition-all whitespace-nowrap cursor-pointer z-10 flex-1 flex justify-center items-center gap-2 ${
+                isActive
+                  ? 'text-white'
+                  : 'text-slate-500 hover:text-[#0B1F44] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              {isActive && (
+                <motion.div
+                  layoutId="activeProfileTab"
+                  className="absolute inset-0 bg-[#0B1F44] rounded-xl shadow-sm -z-10"
+                  transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
+                />
+              )}
+              <Icon size={15} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Content Area */}
-      <div className="mt-8">
+      <div>
         <AnimatePresence mode="wait">
           {/* Overview Tab */}
           {activeTab === 'overview' && (
-            <motion.div 
+            <motion.div
               key="overview"
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
-              className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
             >
               {/* Left Column */}
               <div className="lg:col-span-2 space-y-6">
-                {/* Profile Info */}
-                <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-orange-200/50 p-6 shadow-sm">
-                  <h2 className="text-xl font-bold text-orange-950 mb-4">Profile Information</h2>
-                  <div className="grid grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-xs text-orange-900/60 uppercase tracking-wider font-bold">Email</p>
-                      <p className="font-semibold text-orange-950 mt-1">{profile.email}</p>
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+                  <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+                    <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                      <User size={16} />
                     </div>
-                    <div>
-                      <p className="text-xs text-orange-900/60 uppercase tracking-wider font-bold">Specialization</p>
-                      <p className="font-semibold text-orange-950 mt-1">{profile.specialization || 'N/A'}</p>
+                    <h2 className="text-lg font-bold text-[#0B1F44] font-display">
+                      Profile Information
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
+                      <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                        Email
+                      </p>
+                      <p className="font-semibold text-sm text-[#0B1F44] mt-1 truncate">
+                        {profile.email}
+                      </p>
                     </div>
-                    <div>
-                      <p className="text-xs text-orange-900/60 uppercase tracking-wider font-bold">Member Since</p>
-                      <p className="font-semibold text-orange-950 mt-1">
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
+                      <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                        Specialization
+                      </p>
+                      <p className="font-semibold text-sm text-[#0B1F44] mt-1">
+                        {profile.specialization || 'N/A'}
+                      </p>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
+                      <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                        Member Since
+                      </p>
+                      <p className="font-semibold text-sm text-[#0B1F44] mt-1">
                         {new Date(profile.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-xs text-orange-900/60 uppercase tracking-wider font-bold">Level</p>
-                      <p className="font-semibold text-orange-950 mt-1">Level {profile.level}</p>
+                    <div className="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
+                      <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">
+                        Level
+                      </p>
+                      <p className="font-semibold text-sm text-[#0B1F44] mt-1">
+                        Level {profile.level}
+                      </p>
                     </div>
+
                     {profile.githubUsername && profile.githubTitle && (
-                      <div className="col-span-2 bg-gradient-to-r from-orange-500/10 to-amber-500/10 p-3 rounded-xl border border-orange-200/50 flex items-center justify-between">
+                      <div className="sm:col-span-2 bg-[#EFF6FF]/70 p-4 rounded-2xl border border-blue-200/70 flex items-center justify-between gap-4">
                         <div>
-                          <p className="text-xs text-orange-900/60 uppercase tracking-wider font-bold">GitHub Contributor Rank</p>
+                          <p className="text-[11px] text-[#2563EB] uppercase tracking-wider font-bold">
+                            GitHub Contributor Rank
+                          </p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="font-bold text-orange-950">{profile.githubTitle}</span>
-                            <span className="text-xs font-semibold px-2 py-0.5 bg-black/10 text-orange-900 rounded-full">{profile.githubPrCount} PRs</span>
+                            <span className="font-bold text-sm text-[#0B1F44]">
+                              {profile.githubTitle}
+                            </span>
+                            <span className="text-xs font-semibold px-2.5 py-0.5 bg-white text-[#2563EB] border border-blue-200/80 rounded-full">
+                              {profile.githubPrCount} PRs
+                            </span>
                           </div>
                         </div>
-                        <div className="text-2xl">🏆</div>
+                        <div className="w-10 h-10 rounded-xl bg-white text-amber-500 flex items-center justify-center shadow-2xs shrink-0">
+                          <Trophy size={18} />
+                        </div>
                       </div>
                     )}
                   </div>
+
                   {profile.bio && (
-                    <div className="mt-6 pt-5 border-t border-orange-200/50">
-                      <p className="text-xs text-orange-900/60 uppercase tracking-wider font-bold mb-1">Bio</p>
-                      <p className="text-orange-900 text-sm leading-relaxed font-medium">{profile.bio}</p>
+                    <div className="pt-4 border-t border-slate-100">
+                      <p className="text-[11px] text-slate-400 uppercase tracking-wider font-semibold mb-1.5">
+                        Bio
+                      </p>
+                      <p className="text-slate-600 text-sm leading-relaxed">{profile.bio}</p>
                     </div>
                   )}
                 </div>
 
                 {/* Skills Overview */}
                 {profile.skills && profile.skills.length > 0 && (
-                  <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-orange-200/50 p-6 shadow-sm">
-                    <h2 className="text-xl font-bold text-orange-950 mb-4">Skills ({profile.skills.length})</h2>
-                    <div className="flex flex-wrap gap-2">
+                  <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                          <Code2 size={16} />
+                        </div>
+                        <h2 className="text-lg font-bold text-[#0B1F44] font-display">
+                          Verified Skills
+                        </h2>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-xs font-bold">
+                        {profile.skills.length} Total
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
                       {profile.skills.slice(0, 6).map((skill) => (
-                        <SkillBadge 
-                          key={skill.id} 
-                          name={skill.name} 
-                          score={skill.score} 
+                        <SkillBadge
+                          key={skill.id}
+                          name={skill.name}
+                          level={skill.level}
+                          score={skill.score}
                         />
                       ))}
-                      {profile.skills.length > 6 && (
-                        <div className="text-xs text-orange-700 font-bold self-center ml-2">
-                          +{profile.skills.length - 6} more
-                        </div>
-                      )}
                     </div>
+                    {profile.skills.length > 6 && (
+                      <div className="text-xs text-[#2563EB] font-semibold pt-1">
+                        +{profile.skills.length - 6} more skills in Skills tab
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Right Column - Stats */}
+              {/* Right Column - Stats & Socials */}
               <div className="space-y-6">
-                {/* Stats Cards */}
-                <motion.div 
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-2xl shadow-lg shadow-orange-500/20 p-6 border border-white/20"
-                >
-                  <p className="text-xs opacity-90 uppercase font-bold tracking-wider">XP Points</p>
-                  <p className="text-4xl font-black mt-3 drop-shadow-sm">{profile.xp}</p>
-                </motion.div>
+                <div className="rounded-3xl bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#1D4ED8] text-white shadow-md p-6 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-blue-200 uppercase font-semibold tracking-wider">
+                      XP Points
+                    </p>
+                    <p className="text-3xl font-extrabold !text-white mt-1.5">
+                      {profile.xp.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-amber-300">
+                    <Zap size={20} />
+                  </div>
+                </div>
 
-                <motion.div 
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-gradient-to-br from-orange-400 to-red-500 text-white rounded-2xl shadow-lg shadow-red-500/20 p-6 border border-white/20"
-                >
-                  <p className="text-xs opacity-90 uppercase font-bold tracking-wider">Weekly Hours</p>
-                  <p className="text-4xl font-black mt-3 drop-shadow-sm">{profile.availableHours}h</p>
-                </motion.div>
+                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-slate-400 uppercase font-semibold tracking-wider">
+                      Weekly Hours
+                    </p>
+                    <p className="text-3xl font-extrabold text-[#0B1F44] mt-1.5">
+                      {profile.availableHours}h
+                    </p>
+                  </div>
+                  <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] flex items-center justify-center text-[#2563EB]">
+                    <Clock size={20} />
+                  </div>
+                </div>
 
-                {/* Badges Component */}
                 <ProfileBadges userId={userId} />
 
-                <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-orange-200/50 p-6 shadow-sm">
-                  <h3 className="font-bold text-orange-950 mb-4">Social Links</h3>
-                  <div className="space-y-3">
-                    {profile.githubUrl && (
-                      <a
-                        href={profile.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-sm text-orange-700 hover:text-orange-900 font-bold truncate transition-colors"
-                      >
-                        🔗 GitHub
-                      </a>
-                    )}
-                    {profile.linkedinUrl && (
-                      <a
-                        href={profile.linkedinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-sm text-orange-700 hover:text-orange-900 font-bold truncate transition-colors"
-                      >
-                        🔗 LinkedIn
-                      </a>
-                    )}
-                    {profile.portfolioUrl && (
-                      <a
-                        href={profile.portfolioUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-sm text-orange-700 hover:text-orange-900 font-bold truncate transition-colors"
-                      >
-                        🔗 Portfolio
-                      </a>
-                    )}
-                    {profile.twitterUrl && (
-                      <a
-                        href={profile.twitterUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-sm text-orange-700 hover:text-orange-900 font-bold truncate transition-colors"
-                      >
-                        🔗 Twitter
-                      </a>
-                    )}
-                    {!profile.githubUrl && !profile.linkedinUrl && !profile.portfolioUrl && !profile.twitterUrl && (
-                      <p className="text-orange-900/50 text-xs font-bold">No social links added yet</p>
-                    )}
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                  <h3 className="font-bold text-base text-[#0B1F44] font-display">
+                    Social Links
+                  </h3>
+                  <div className="space-y-2.5">
+                    {[
+                      { label: 'GitHub', url: profile.githubUrl },
+                      { label: 'LinkedIn', url: profile.linkedinUrl },
+                      { label: 'Portfolio', url: profile.portfolioUrl },
+                      { label: 'Twitter', url: profile.twitterUrl },
+                    ]
+                      .filter((item) => Boolean(item.url))
+                      .map((item) => (
+                        <a
+                          key={item.label}
+                          href={item.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-slate-200/70 hover:border-blue-200 text-xs font-semibold text-[#0B1F44] hover:text-[#2563EB] transition-colors"
+                        >
+                          <span>{item.label}</span>
+                          <ExternalLink size={13} />
+                        </a>
+                      ))}
+                    {!profile.githubUrl &&
+                      !profile.linkedinUrl &&
+                      !profile.portfolioUrl &&
+                      !profile.twitterUrl && (
+                        <p className="text-slate-400 text-xs">No social links added yet</p>
+                      )}
                   </div>
                 </div>
               </div>
             </motion.div>
           )}
 
-          {/* Edit Profile Tab */}
+          {/* Edit Profile Tab (Combined Avatar Upload + Edit Profile Form) */}
           {activeTab === 'edit' && (
             <motion.div
               key="edit"
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.25 }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
             >
-              <EditProfileForm
-                profile={profile}
-                userId={userId}
-                onSuccess={(updated) => setProfile(updated)}
-              />
-            </motion.div>
-          )}
-
-          {/* Avatar Tab */}
-          {activeTab === 'avatar' && (
-            <motion.div
-              key="avatar"
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <AvatarUpload
-                userId={userId}
-                currentAvatarUrl={profile.avatarUrl}
-                onSuccess={(url) => setProfile({ ...profile, avatarUrl: url })}
-              />
+              <div className="lg:col-span-5">
+                <AvatarUpload
+                  userId={userId}
+                  currentAvatarUrl={profile.avatarUrl}
+                  onSuccess={(url) => {
+                    setImgError(false);
+                    setProfile({ ...profile, avatarUrl: url });
+                  }}
+                />
+              </div>
+              <div className="lg:col-span-7">
+                <EditProfileForm
+                  profile={profile}
+                  userId={userId}
+                  onSuccess={(updated) => setProfile(updated)}
+                />
+              </div>
             </motion.div>
           )}
 
@@ -337,10 +408,10 @@ export default function ProfileDashboard({ userId, defaultTab = 'overview' }: Pr
           {activeTab === 'skills' && (
             <motion.div
               key="skills"
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.25 }}
             >
               <SkillsManager
                 userId={userId}
@@ -353,10 +424,10 @@ export default function ProfileDashboard({ userId, defaultTab = 'overview' }: Pr
           {activeTab === 'portfolio' && (
             <motion.div
               key="portfolio"
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.25 }}
             >
               <PortfolioManager
                 userId={userId}
@@ -369,10 +440,10 @@ export default function ProfileDashboard({ userId, defaultTab = 'overview' }: Pr
           {activeTab === 'availability' && (
             <motion.div
               key="availability"
-              initial={{ opacity: 0, x: -20 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              transition={{ duration: 0.3 }}
+              exit={{ opacity: 0, x: 16 }}
+              transition={{ duration: 0.25 }}
             >
               <AvailabilitySettings
                 userId={userId}

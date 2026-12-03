@@ -149,12 +149,12 @@ export default function StatusPage() {
         </div>
         
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-3 px-4 py-2 bg-slate-950 rounded-lg border border-slate-800">
-            <div className={`w-3 h-3 rounded-full animate-pulse ${
-              report?.overall === 'healthy' ? 'bg-green-500 shadow-[0_0_10px_#22c55e]' : 
-              report?.overall === 'degraded' ? 'bg-amber-500 shadow-[0_0_10px_#f59e0b]' : 'bg-red-500 shadow-[0_0_10px_#ef4444]'
+          <div className="flex items-center gap-2.5 px-3 py-1.5 bg-slate-950 rounded border border-slate-800 font-mono">
+            <div className={`w-2 h-2 rounded-full animate-pulse ${
+              report?.overall === 'healthy' ? 'bg-emerald-500 ring-2 ring-emerald-500/20' : 
+              report?.overall === 'degraded' ? 'bg-amber-500 ring-2 ring-amber-500/20' : 'bg-red-500 ring-2 ring-red-500/20'
             }`} />
-            <span className="text-sm font-bold uppercase text-slate-300">
+            <span className="text-xs font-mono font-medium uppercase tracking-wider text-slate-300">
               {report?.overall || 'CONNECTING...'}
             </span>
           </div>

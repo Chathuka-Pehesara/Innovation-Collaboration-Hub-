@@ -7,6 +7,7 @@
  */
 
 import express, { Express, Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -22,7 +23,11 @@ import { errorHandler } from './middleware/errorHandler';
 // Initialize Express app
 const app: Express = express();
 
-import crypto from 'crypto';
+// Trust first proxy when behind reverse proxy (e.g., Nginx, Render, Railway)
+if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 app.use((req: Request, res: Response, next: NextFunction) => {
   (req as any).id = crypto.randomUUID();
   res.setHeader('X-Request-Id', (req as any).id);
@@ -44,7 +49,7 @@ app.use(cors({
   origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-user-id']
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 // Request Logging
@@ -54,8 +59,13 @@ app.use(morgan('combined'));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
-// Static Files (for uploads)
-app.use('/uploads', express.static('uploads'));
+// Static Files (for uploads) — force download & prevent inline script/SVG execution
+app.use('/uploads', express.static('uploads', {
+  setHeaders: (res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', 'attachment');
+  }
+}));
 
 // Health Check Endpoint
 app.get('/health', (req: Request, res: Response) => {

@@ -18,9 +18,9 @@ const getTransporter = () => {
       host,
       port,
       secure: port === 465, // true for 465, false for 1025 / 587
-      tls: {
-        rejectUnauthorized: false, // Avoids self-signed dev certificate failures
-      },
+      ...(process.env.NODE_ENV !== 'production' && {
+        tls: { rejectUnauthorized: false },
+      }),
     };
 
     if (user && pass && user !== 'your_smtp_user' && pass !== 'your_smtp_password') {

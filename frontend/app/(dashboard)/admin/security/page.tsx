@@ -42,10 +42,22 @@ export default function SecurityDashboard() {
         // Create CSV Headers
         const headers = ['Timestamp', 'Severity', 'Type', 'Source IP', 'Fingerprint', 'Raw Metadata'];
 
+        const escapeCsvCell = (value: string) => {
+            const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+            return `"${safe.replace(/"/g, '""')}"`;
+        };
+
         // Map log array to CSV row format
         const csvRows = logs.map(log => {
             const date = new Date(log.createdAt).toISOString();
-            return `"${date}","${log.severity}","${log.type}","${log.ip || 'Unknown'}","${log.fingerprint || 'N/A'}","${(log.metadata || '').replace(/"/g, '""')}"`;
+            return [
+                escapeCsvCell(date),
+                escapeCsvCell(log.severity || ''),
+                escapeCsvCell(log.type || ''),
+                escapeCsvCell(log.ip || 'Unknown'),
+                escapeCsvCell(log.fingerprint || 'N/A'),
+                escapeCsvCell(log.metadata || ''),
+            ].join(',');
         });
 
         const csvContent = [headers.join(','), ...csvRows].join('\n');

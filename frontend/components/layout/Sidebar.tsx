@@ -4,31 +4,33 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/ui/Logo';
-import { 
-  LayoutDashboard, 
-  Compass, 
-  Users, 
-  Zap, 
-  MessageSquare, 
-  Trophy, 
+import {
+  LayoutDashboard,
+  Compass,
+  Users,
+  Sparkles,
+  MessageSquare,
+  Trophy,
   Settings,
   ShieldAlert,
-  HeartHandshake,
+  Star,
   Activity,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/authStore';
+import { useNotificationStore } from '@/lib/store/notificationStore';
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { user } = useAuthStore();
+  const { unreadCount } = useNotificationStore();
   const [mounted, setMounted] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    // Auto-collapse on small screens
     const handleResize = () => {
       if (window.innerWidth < 1024) setIsCollapsed(true);
       else setIsCollapsed(false);
@@ -44,10 +46,10 @@ export default function Sidebar() {
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Explore Projects', href: '/explore', icon: Compass },
     { name: 'Find Students', href: '/students', icon: Users },
-    { name: 'Team Matching', href: '/match', icon: Zap },
+    { name: 'Team Matching', href: '/match', icon: Sparkles, badge: unreadCount > 0 ? unreadCount : undefined },
     { name: 'Chat / Mentors', href: '/messages', icon: MessageSquare },
     { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-    { name: 'Contributors', href: '/contributors', icon: HeartHandshake },
+    { name: 'Contributors', href: '/contributors', icon: Star },
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
 
@@ -57,61 +59,76 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className={`${isCollapsed ? 'w-[88px]' : 'w-72'} bg-[var(--panel-bg)]/80 backdrop-blur-3xl border-r border-[var(--border-color)] flex flex-col justify-between shrink-0 shadow-[4px_0_30px_rgba(0,0,0,0.1)] relative z-20 transition-all duration-300 ease-in-out`}>
-      {/* Decorative gradient blur at the top */}
-      <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-[var(--accent-primary)]/10 to-transparent pointer-events-none" />
-      
+    <aside
+      className={`${
+        isCollapsed ? 'w-[84px]' : 'w-64'
+      } bg-[#081632] text-white border-r border-[#142850] flex flex-col justify-between shrink-0 shadow-[4px_0_24px_rgba(8,22,50,0.18)] relative z-20 transition-all duration-300 ease-in-out`}
+    >
+      {/* Subtle top radial glow */}
+      <div className="absolute top-0 left-0 right-0 h-36 bg-gradient-to-b from-[#2563EB]/15 to-transparent pointer-events-none" />
+
       <div className="flex flex-col relative z-10 h-full">
         {/* Logo Section */}
-        <div className={`p-6 border-b border-[var(--border-color)] flex items-center ${isCollapsed ? 'justify-center px-4' : 'justify-between'}`}>
-          <Link href="/dashboard" className="block group transition-transform hover:scale-[1.02]">
-            <Logo size={isCollapsed ? 36 : 42} withText={!isCollapsed} textClassName="text-[var(--text-primary)] font-extrabold text-xl tracking-tight group-hover:text-[var(--accent-primary)] transition-colors duration-300" />
+        <div
+          className={`px-5 py-6 flex items-center ${
+            isCollapsed ? 'justify-center px-3' : 'justify-between'
+          }`}
+        >
+          <Link
+            href="/dashboard"
+            className="flex items-center gap-3 group transition-transform hover:scale-[1.02]"
+          >
+            <Logo
+              size={isCollapsed ? 34 : 38}
+              animate={false}
+              className="rounded-xl overflow-hidden shadow-sm shrink-0"
+            />
+            {!isCollapsed && (
+              <span className="!text-white font-extrabold text-xl tracking-tight font-display">
+                Co Hub
+              </span>
+            )}
           </Link>
         </div>
 
-        {/* Links Navigation */}
-        <nav className="p-4 space-y-1.5 overflow-y-auto overflow-x-hidden flex-1 custom-scrollbar">
+        {/* Navigation Links */}
+        <nav className="px-3.5 py-2 space-y-1 overflow-y-auto overflow-x-hidden flex-1 custom-scrollbar">
           {navItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
             const Icon = item.icon;
-            
+
             return (
               <Link
                 key={item.name}
                 href={item.href}
                 title={isCollapsed ? item.name : undefined}
-                className={`flex items-center ${isCollapsed ? 'justify-center p-3' : 'px-4 py-3'} rounded-xl text-sm font-semibold transition-all duration-300 relative group overflow-hidden ${
+                className={`flex items-center ${
+                  isCollapsed ? 'justify-center p-3' : 'px-3.5 py-2.5'
+                } rounded-xl text-[13.5px] font-medium transition-all duration-200 relative group ${
                   isActive
-                    ? 'text-white border border-white/20'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
+                    ? 'bg-[#173063] !text-white font-semibold shadow-sm border border-white/10'
+                    : 'text-slate-300 hover:!text-white hover:bg-white/[0.06] border border-transparent'
                 }`}
               >
-                {/* Active Background & Glow */}
-                {isActive && (
-                  <>
-                    <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-secondary)] opacity-100 z-0" />
-                    <div className="absolute inset-0 opacity-40 shadow-[0_0_20px_var(--accent-primary-glow)] z-0" />
-                  </>
-                )}
-                
-                {/* Hover Background (Inactive) */}
-                {!isActive && (
-                  <div className="absolute inset-0 bg-[var(--text-primary)]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-0 rounded-xl" />
-                )}
+                <div
+                  className={`flex items-center ${
+                    isCollapsed ? 'justify-center' : 'gap-3 w-full'
+                  }`}
+                >
+                  <Icon
+                    size={18}
+                    strokeWidth={isActive ? 2.25 : 1.85}
+                    className={`shrink-0 transition-colors ${
+                      isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                    }`}
+                  />
 
-                {/* Content */}
-                <div className={`relative z-10 flex items-center ${isCollapsed ? 'justify-center' : 'gap-4 w-full'}`}>
-                  <div className={`p-1.5 rounded-lg transition-transform duration-300 group-hover:scale-110 ${isActive ? 'bg-white/20 shadow-inner' : 'bg-[var(--surface-elevated)] group-hover:bg-[var(--text-primary)]/10 shadow-sm border border-[var(--border-color)]'}`}>
-                    <Icon size={18} strokeWidth={isActive ? 2.5 : 2} className={isActive ? 'text-white' : 'text-[var(--text-secondary)] group-hover:text-[var(--accent-primary)] transition-colors'} />
-                  </div>
-                  
                   {!isCollapsed && (
                     <>
-                      <span className={`tracking-wide whitespace-nowrap ${isActive ? 'drop-shadow-md text-white' : ''}`}>{item.name}</span>
-                      {/* Hover indicator arrow */}
-                      {!isActive && (
-                        <span className="ml-auto opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300 text-[var(--accent-primary)]">
-                          &rarr;
+                      <span className="truncate">{item.name}</span>
+                      {item.badge !== undefined && (
+                        <span className="ml-auto px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#2563EB] text-white">
+                          {item.badge}
                         </span>
                       )}
                     </>
@@ -122,35 +139,59 @@ export default function Sidebar() {
           })}
         </nav>
 
-        {/* Toggle Collapse Button & Footer */}
-        <div className="border-t border-[var(--border-color)] bg-[var(--surface-elevated)]/30 backdrop-blur-md relative z-10">
-          
-          <button 
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            className={`w-full flex items-center ${isCollapsed ? 'justify-center py-4' : 'justify-between px-6 py-4'} hover:bg-[var(--text-primary)]/5 transition-colors group cursor-pointer border-b border-[var(--border-color)]`}
-          >
-            {!isCollapsed && <span className="text-xs font-bold text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] tracking-wider transition-colors">COLLAPSE MENU</span>}
-            <div className="p-1.5 rounded-lg bg-[var(--accent-primary)]/10 border border-[var(--accent-primary)]/20 group-hover:bg-[var(--accent-primary)]/20 transition-all duration-300">
-              {isCollapsed ? (
-                <PanelLeftOpen size={16} className="text-[var(--accent-primary)]" />
-              ) : (
-                <PanelLeftClose size={16} className="text-[var(--accent-primary)]" />
-              )}
-            </div>
-          </button>
+        {/* Bottom Promo Card + Collapse + Status */}
+        <div className="p-3.5 space-y-3 relative z-10">
+          {!isCollapsed && (
+            <Link
+              href="/projects/new"
+              className="block relative rounded-2xl overflow-hidden border border-white/10 bg-[#0F244D] p-4 group hover:border-[#3B82F6]/50 transition-all shadow-md"
+            >
+              <div
+                className="absolute inset-0 bg-cover bg-center opacity-25 group-hover:opacity-35 transition-opacity"
+                style={{ backgroundImage: "url('/auth-bg.jpg')" }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#081632] via-[#081632]/75 to-transparent" />
+              <div className="relative z-10 space-y-2.5">
+                <p className="text-xs font-bold leading-snug !text-white">
+                  Build. Collaborate.
+                  <br />
+                  Innovate.
+                </p>
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-blue-200">
+                    Launch an Idea
+                  </span>
+                  <span className="w-7 h-7 rounded-full bg-white/15 group-hover:bg-[#2563EB] flex items-center justify-center text-white transition-colors">
+                    <ArrowRight size={13} />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          )}
 
-          <div className={`p-4 flex flex-col gap-1.5 transition-all duration-300 ${isCollapsed ? 'items-center' : 'items-start'}`}>
-            <div className="flex items-center gap-2" title="System Online">
-              <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.6)] shrink-0" />
-              {!isCollapsed && <span className="text-xs font-bold text-[var(--text-primary)] tracking-wider">SYSTEM ONLINE</span>}
-            </div>
+          <div className="border-t border-white/10 pt-2.5 flex items-center justify-between gap-2">
             {!isCollapsed && (
-              <>
-                <span className="text-[10px] text-[var(--text-secondary)] font-medium">Campus Innovation Hub v1.0.0</span>
-                <span className="text-[10px] text-[var(--text-secondary)] opacity-60">Crafted by OPMS Team</span>
-              </>
+              <div className="flex items-center gap-2 px-1" title="System Online">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <span className="font-mono text-[10px] font-semibold text-slate-400 tracking-wider uppercase">
+                  Co Hub v1.0
+                </span>
+              </div>
             )}
+
+            <button
+              onClick={() => setIsCollapsed(!isCollapsed)}
+              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              className={`${
+                isCollapsed ? 'w-full justify-center' : ''
+              } flex items-center p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer`}
+            >
+              {isCollapsed ? (
+                <PanelLeftOpen size={15} />
+              ) : (
+                <PanelLeftClose size={15} />
+              )}
+            </button>
           </div>
         </div>
       </div>

@@ -51,10 +51,15 @@ export default function CommitRankings({ projectId }: CommitRankingsProps) {
         const { data } = await api.get(`/projects/${projectId}/commits/analytics`);
         setAnalytics(data);
       } catch (err: any) {
-        const message =
-          err.response?.data?.error || 'Failed to load commit analytics';
-        setError(message);
-        console.error('Error fetching commit analytics:', err);
+        if (err.response?.status === 404) {
+          setAnalytics(null);
+          setError(null);
+        } else {
+          const message =
+            err.response?.data?.error || 'Failed to load commit analytics';
+          setError(message);
+          console.error('Error fetching commit analytics:', err);
+        }
       } finally {
         setLoading(false);
       }

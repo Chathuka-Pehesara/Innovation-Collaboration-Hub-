@@ -2,40 +2,51 @@
 
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { LoginForm } from '@/components/forms/LoginForm';
-import Logo from '@/components/ui/Logo';
 
 export default function LoginPage() {
   return (
-    <div className="w-full max-w-md py-12 px-4 fade-in-up auth-page">
-      {/* Logo / Brand */}
-      <div className="mb-6 text-center flex flex-col items-center">
-        <Link href="/" className="inline-flex items-center mb-3 hover:opacity-90 transition-opacity">
-          <Logo size={112} />
+    <div className="w-full py-4 fade-in-up auth-page">
+      {/* Top Prompt */}
+      <div className="flex justify-end items-center gap-1.5 text-xs font-medium text-slate-500 mb-6">
+        <span>New here?</span>
+        <Link
+          href="/register"
+          className="no-underline inline-flex items-center gap-1 font-semibold text-[#2563EB] hover:text-[#0B1F44] transition-colors"
+        >
+          Create Account
+          <ArrowRight size={13} />
         </Link>
-        <h1 className="text-2xl font-bold text-amber-950 font-display">Sign In</h1>
-        <p className="text-amber-900/70 text-sm mt-0.5">Sign in to continue building</p>
       </div>
 
-      {/* Frosted Glass Autumn Theme Card */}
-      <div className="bg-white/35 border border-white/45 rounded-[2rem] p-8 shadow-2xl shadow-orange-950/5 backdrop-blur-xl">
-        <Suspense fallback={<div className="text-amber-900/60 text-sm text-center py-4">Loading form...</div>}>
-          <LoginForm />
-        </Suspense>
-      </div>
-
-      {/* Footer Links */}
-      <div className="flex justify-between text-sm mt-5 px-2 font-medium">
-        <p className="text-amber-900/70">
-          No account?{' '}
-          <Link href="/register" className="text-red-800 hover:text-red-950 hover:underline transition-all">
-            Sign up
-          </Link>
+      {/* Heading */}
+      <div className="mb-6">
+        <h1 className="text-3xl font-extrabold text-[#0B1F44] font-display tracking-tight">
+          Welcome Back!
+        </h1>
+        <p className="text-slate-600 text-sm mt-1">
+          Sign in to continue your journey with Co Hub.
         </p>
-        <Link href="/forgot-password" className="text-amber-900/70 hover:text-amber-950 hover:underline transition-all">
-          Forgot password?
-        </Link>
       </div>
+
+      {/* Form */}
+      <Suspense fallback={<div className="text-slate-500 text-sm text-center py-6">Loading form...</div>}>
+        <LoginForm />
+      </Suspense>
+
+      {/* Terms Footer */}
+      <p className="text-center text-xs text-slate-500 mt-6">
+        By signing in, you agree to our{' '}
+        <Link href="#" className="text-[#2563EB] hover:text-[#0B1F44] underline underline-offset-2">
+          Terms of Service
+        </Link>{' '}
+        and{' '}
+        <Link href="#" className="text-[#2563EB] hover:text-[#0B1F44] underline underline-offset-2">
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }

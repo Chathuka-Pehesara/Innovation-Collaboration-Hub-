@@ -12,31 +12,94 @@ import { Skill, getProfileSkills, removeSkill } from '@/lib/api/profileApi';
 import Toast from '@/components/Toast';
 import QuizModal from './QuizModal';
 import { SkillBadge } from './SkillBadge';
+import {
+  Search,
+  ClipboardCheck,
+  Code2,
+  Lightbulb,
+  X,
+  Crown,
+  Trophy,
+  Shield,
+  Medal,
+  Compass,
+} from 'lucide-react';
 
 interface SkillsManagerProps {
   userId: string;
   onSkillsUpdate?: (skills: Skill[]) => void;
 }
 
+const TIER_SHOWCASE = [
+  {
+    name: 'Platinum',
+    xp: '100 XP',
+    Icon: Crown,
+    card: 'bg-gradient-to-br from-[#081632] to-[#1D4ED8] !text-white border-2 border-[#3B82F6]/60 shadow-sm',
+    iconWrap: 'bg-[#173063] text-amber-300 border border-white/15',
+    sub: 'text-blue-200',
+  },
+  {
+    name: 'Gold',
+    xp: '75+ XP',
+    Icon: Trophy,
+    card: 'bg-[#FFFBEB] text-[#0B1F44] border-2 border-[#F59E0B]/45 shadow-2xs',
+    iconWrap: 'bg-[#FEF3C7] text-amber-700 border border-[#F59E0B]/30',
+    sub: 'text-amber-700',
+  },
+  {
+    name: 'Silver',
+    xp: '50+ XP',
+    Icon: Shield,
+    card: 'bg-[#F8FAFC] text-[#0B1F44] border-2 border-[#94A3B8]/55 shadow-2xs',
+    iconWrap: 'bg-[#E2E8F0]/70 text-[#0B1F44] border border-[#94A3B8]/40',
+    sub: 'text-slate-600',
+  },
+  {
+    name: 'Bronze',
+    xp: '25+ XP',
+    Icon: Medal,
+    card: 'bg-[#EFF6FF] text-[#0B1F44] border-2 border-[#2563EB]/40 shadow-2xs',
+    iconWrap: 'bg-[#DBEAFE] text-[#2563EB] border border-[#2563EB]/25',
+    sub: 'text-[#2563EB]',
+  },
+  {
+    name: 'Novice',
+    xp: 'Starter',
+    Icon: Compass,
+    card: 'bg-white text-[#0B1F44] border-2 border-[#CBD5E1] shadow-2xs',
+    iconWrap: 'bg-[#F1F5F9] text-slate-600 border border-[#CBD5E1]',
+    sub: 'text-slate-500',
+  },
+];
+
 export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerProps) {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isAdding, setIsAdding] = useState(false);
   const [skillName, setSkillName] = useState('');
-  const [proficiencyLevel, setProficiencyLevel] = useState<'Beginner' | 'Intermediate' | 'Advanced'>(
-    'Beginner'
-  );
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [showSupportedSkills, setShowSupportedSkills] = useState(false);
 
-  // Common skills list for autocomplete
   const commonSkills = [
-    'React', 'Node.js', 'TypeScript', 'Python', 'JavaScript', 'Java',
-    'SQL', 'MongoDB', 'Firebase', 'AWS', 'Docker', 'Git', 'GitHub',
-    'GraphQL', 'HTML', 'CSS'
+    'React',
+    'Node.js',
+    'TypeScript',
+    'Python',
+    'JavaScript',
+    'Java',
+    'SQL',
+    'MongoDB',
+    'Firebase',
+    'AWS',
+    'Docker',
+    'Git',
+    'GitHub',
+    'GraphQL',
+    'HTML',
+    'CSS',
   ];
 
   useEffect(() => {
@@ -60,7 +123,9 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
     setSkillName(value);
     if (value.length > 0) {
       const filtered = commonSkills.filter(
-        (skill) => skill.toLowerCase().includes(value.toLowerCase()) && !skills.find((s) => s.name === skill)
+        (skill) =>
+          skill.toLowerCase().includes(value.toLowerCase()) &&
+          !skills.find((s) => s.name === skill)
       );
       setSuggestions(filtered);
       setShowSuggestions(true);
@@ -83,7 +148,6 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
       return;
     }
 
-    // Check for duplicates
     if (skills.some((s) => s.name.toLowerCase() === skillName.toLowerCase())) {
       setToast({ message: 'This skill is already added', type: 'error' });
       return;
@@ -94,15 +158,14 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
 
   const handleQuizSuccess = (skill: any, score: number) => {
     setIsQuizOpen(false);
-    
-    // We get back the skill object from the backend
+
     const newSkill = {
       id: skill.id,
       name: skill.name,
-      level: 'Beginner', // Will be upgraded later based on score
-      score: score * 10
+      level: 'Beginner',
+      score: score * 10,
     };
-    
+
     const updatedSkills = [...skills, newSkill];
     setSkills(updatedSkills);
     setSkillName('');
@@ -125,132 +188,190 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
     }
   };
 
-  if (isLoading)
+  if (isLoading) {
     return (
-      <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="w-full bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs">
         <div className="animate-pulse space-y-4">
-          <div className="h-4 bg-slate-200 rounded w-1/3"></div>
-          <div className="h-12 bg-slate-200 rounded"></div>
+          <div className="h-5 bg-slate-200 rounded w-1/4" />
+          <div className="h-14 bg-slate-100 rounded-2xl" />
+          <div className="h-28 bg-slate-100 rounded-2xl" />
         </div>
       </div>
     );
+  }
 
   return (
-    <div className="bg-white/60 backdrop-blur-md rounded-2xl border border-orange-200/50 p-6 shadow-sm">
+    <div className="w-full bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs space-y-6">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-      <h2 className="text-xl font-bold text-orange-950 mb-6">Skills</h2>
-
-      {/* Add Skill Form */}
-      <form onSubmit={handleAddSkill} className="mb-6 p-5 bg-gradient-to-br from-orange-50/80 to-amber-50/80 rounded-xl border border-orange-200/60 shadow-inner">
-        <div className="space-y-4">
-          {/* Skill Name */}
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+            <Code2 size={18} />
+          </div>
           <div>
-            <label className="block text-sm font-bold text-orange-950 mb-1">Skill Name</label>
-            <div className="relative">
-              <input
-                type="text"
-                value={skillName}
-                onChange={(e) => handleSkillNameChange(e.target.value)}
-                placeholder="Search or type a skill..."
-                className="w-full px-4 py-2 bg-white/80 border border-orange-200/60 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent text-orange-950 font-medium placeholder-orange-900/30 shadow-sm transition-shadow"
-              />
+            <h2 className="text-lg font-bold text-[#0B1F44] font-display">
+              Skills &amp; Assessments
+            </h2>
+            <p className="text-xs text-slate-500">
+              Verify your technical expertise through short skill assessments.
+            </p>
+          </div>
+        </div>
+        <span className="px-3 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] text-xs font-bold">
+          {skills.length} Verified
+        </span>
+      </div>
 
-              {/* Suggestions */}
-              {showSuggestions && suggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-white/95 backdrop-blur-md border border-orange-200/60 rounded-xl shadow-xl z-10 overflow-hidden">
-                  {suggestions.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      onClick={() => handleSelectSuggestion(suggestion)}
-                      className="w-full text-left px-4 py-2 hover:bg-orange-100/50 text-orange-950 font-medium transition border-b border-orange-100 last:border-b-0"
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+      {/* Add Skill Search + CTA Bar */}
+      <form
+        onSubmit={handleAddSkill}
+        className="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200/80"
+      >
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+          Add &amp; Verify a Skill
+        </label>
+        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+          <div className="relative flex-1">
+            <Search
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            />
+            <input
+              type="text"
+              value={skillName}
+              onChange={(e) => handleSkillNameChange(e.target.value)}
+              placeholder="Search or type a skill (e.g., React, Python, SQL)..."
+              className="w-full glass-input pl-10 pr-4 py-3 text-sm"
+            />
+
+            {showSuggestions && suggestions.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200/90 rounded-2xl shadow-xl z-20 p-1.5 max-h-56 overflow-y-auto">
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => handleSelectSuggestion(suggestion)}
+                    className="w-full text-left px-3.5 py-2 rounded-xl text-sm font-semibold text-[#0B1F44] hover:bg-[#EFF6FF] hover:text-[#2563EB] transition-colors cursor-pointer"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Add Button */}
           <button
             type="submit"
             disabled={!skillName.trim()}
-            className="w-full mt-2 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-orange-500/25 transition-all disabled:opacity-50"
+            className="px-6 py-3 rounded-full text-xs md:text-sm font-semibold flex items-center justify-center gap-2 shrink-0 transition-all cursor-pointer bg-[#0B1F44] hover:bg-[#16336B] text-white shadow-sm hover:-translate-y-0.5 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed disabled:hover:translate-y-0"
           >
-            Take Skill Assessment
+            <ClipboardCheck size={16} />
+            <span>Take Skill Assessment</span>
           </button>
         </div>
       </form>
 
-      {/* Tiers Legend Showcase */}
-      <div className="mb-6 p-4 rounded-xl border border-orange-200 bg-orange-50/50">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-orange-950">Skill Tiers Showcase (Max 100 XP)</h3>
-          <button 
+      {/* Tiers Legend / Supported Skills */}
+      <div className="p-5 rounded-2xl border border-slate-200/80 bg-[#F8FAFC]/70 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-bold text-[#0B1F44] font-display">
+            {showSupportedSkills
+              ? 'Supported Assessment Skills (click to select)'
+              : 'Skill Tiers Showcase (Max 100 XP)'}
+          </h3>
+          <button
+            type="button"
             onClick={() => setShowSupportedSkills(!showSupportedSkills)}
-            className="text-xs bg-orange-200/50 hover:bg-orange-200 text-orange-900 px-3 py-1.5 rounded-lg font-medium transition"
+            className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#EFF6FF] border border-slate-200 hover:border-[#2563EB] text-xs font-semibold text-[#0B1F44] hover:text-[#2563EB] transition-all cursor-pointer shadow-2xs"
           >
-            {showSupportedSkills ? 'Hide Supported Skills' : 'View Supported Skills'}
+            {showSupportedSkills ? 'View Tier Badges' : 'View Supported Skills'}
           </button>
         </div>
-        
+
         {showSupportedSkills ? (
-          <div className="flex flex-wrap gap-4 mt-4 p-4 bg-white/40 rounded-lg border border-orange-100">
-            {commonSkills.map(s => (
-              <SkillBadge key={s} name={s} score={0} />
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            {commonSkills.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => {
+                  setSkillName(s);
+                  setShowSuggestions(false);
+                }}
+                className="cursor-pointer text-left"
+              >
+                <SkillBadge name={s} />
+              </button>
             ))}
           </div>
         ) : (
-          <div className="flex flex-wrap gap-4">
-            <SkillBadge name="Platinum Tier" score={100} />
-            <SkillBadge name="Gold Tier" score={75} />
-            <SkillBadge name="Silver Tier" score={50} />
-            <SkillBadge name="Bronze Tier" score={25} />
-            <SkillBadge name="Novice" score={0} />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {TIER_SHOWCASE.map((tier) => {
+              const TierIcon = tier.Icon;
+              return (
+                <div
+                  key={tier.name}
+                  className={`rounded-2xl border p-3.5 flex items-center gap-3 shadow-2xs ${tier.card}`}
+                >
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tier.iconWrap}`}
+                  >
+                    <TierIcon size={17} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold truncate">{tier.name}</p>
+                    <p className={`text-[10px] font-semibold ${tier.sub}`}>{tier.xp}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* Skills List */}
+      {/* User's Verified Skills */}
       {skills.length > 0 ? (
-        <div className="flex flex-wrap gap-4">
-          {skills.map((skill) => (
-            <div key={skill.id} className="relative group">
-              <SkillBadge name={skill.name} score={skill.score} />
-              <button
-                onClick={() => handleRemoveSkill(skill.id)}
-                className="absolute -top-2 -right-2 bg-red-100 text-red-600 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm hover:bg-red-200"
-                title="Remove skill"
-              >
-                <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                  <path
-                    fillRule="evenodd"
-                    d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </button>
-            </div>
-          ))}
+        <div className="space-y-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Your Verified Skills
+          </h3>
+          <div className="flex flex-wrap gap-3">
+            {skills.map((skill) => (
+              <div key={skill.id} className="relative group">
+                <SkillBadge name={skill.name} level={skill.level} score={skill.score} />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSkill(skill.id)}
+                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white border border-rose-200 text-rose-500 hover:bg-rose-500 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-sm cursor-pointer"
+                  title="Remove skill"
+                >
+                  <X size={11} />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
-        <div className="text-center py-8 text-orange-900/60 font-medium bg-orange-50/30 rounded-xl border border-dashed border-orange-200">
-          <p>No skills added yet. Add your first skill to get started!</p>
+        <div className="text-center py-10 text-slate-500 text-sm bg-[#F8FAFC] rounded-2xl border border-dashed border-slate-300">
+          No skills added yet. Search for a skill above and take a quick assessment!
         </div>
       )}
 
-      <div className="mt-6 text-sm text-orange-800 font-medium bg-amber-50/50 p-3 rounded-xl border border-amber-200/50">
-        <p>💡 Tip: Pass AI assessments to upgrade your skill tier! Each passed test grants up to 50 XP.</p>
+      {/* Tip Banner */}
+      <div className="flex items-center gap-2.5 text-xs text-[#0B1F44] font-medium bg-[#EFF6FF]/70 px-4 py-3 rounded-2xl border border-blue-200/70">
+        <Lightbulb size={15} className="text-[#2563EB] shrink-0" />
+        <span>
+          Pass skill assessments to upgrade your tier — each passed test grants up to 50 XP.
+        </span>
       </div>
 
       {isQuizOpen && (
-        <QuizModal 
-          skillName={skillName.trim()} 
-          onClose={() => setIsQuizOpen(false)} 
-          onSuccess={handleQuizSuccess} 
+        <QuizModal
+          skillName={skillName.trim()}
+          onClose={() => setIsQuizOpen(false)}
+          onSuccess={handleQuizSuccess}
         />
       )}
     </div>

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import DepartmentSection from '@/components/contributors/DepartmentSection';
 import { Contributor } from '@/components/contributors/ContributorCard';
+import { Layers, Users } from 'lucide-react';
 
 interface DepartmentData {
   id: string;
@@ -155,51 +156,77 @@ export default function ContributorsPage() {
     ? departments
     : departments.filter((d) => d.id === selectedDept);
 
+  const totalPeople = departments.reduce(
+    (sum, d) => sum + (d.leader ? 1 : 0) + d.members.length,
+    0
+  );
+
   return (
-    <div className="max-w-6xl mx-auto space-y-12 pb-16 pt-2">
-      {/* Header Banner */}
-      <div className="space-y-6">
-        {/* Top Tag line */}
-        <div className="inline-flex items-center gap-2 text-xs font-black tracking-widest text-amber-600 dark:text-amber-500 uppercase">
-          <span className="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-500 inline-block animate-pulse" />
-          INNOVATION COLLABORATION HUB — CONTRIBUTORS
+    <div className="max-w-[1440px] mx-auto space-y-8 pb-12">
+      {/* Co Hub Editorial Hero Banner */}
+      <section className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] p-7 md:p-10 text-white shadow-md">
+        <img
+          src="/lion-watermark.png"
+          alt=""
+          aria-hidden="true"
+          className="hidden sm:block absolute right-8 bottom-2 w-52 h-auto opacity-[0.13] pointer-events-none select-none"
+        />
+
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="space-y-3 max-w-2xl">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold text-blue-200 tracking-wide">
+              <Layers size={13} className="text-amber-300" />
+              <span>INNOVATION COLLABORATION HUB — CONTRIBUTORS</span>
+            </span>
+
+            <h1 className="text-3xl md:text-4xl font-extrabold !text-white font-display tracking-tight leading-tight">
+              The people behind the hub.
+            </h1>
+
+            <p className="text-sm md:text-base text-blue-100/85 leading-relaxed">
+              Every department is led by one person and built by many — meet the teams designing, securing, and running Co Hub.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs text-center">
+              <p className="text-lg font-extrabold !text-white leading-none">{departments.length}</p>
+              <p className="text-[11px] text-blue-200 font-medium mt-1">Departments</p>
+            </div>
+            <div className="px-4 py-2.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs text-center">
+              <p className="text-lg font-extrabold !text-white leading-none flex items-center justify-center gap-1.5">
+                <Users size={15} className="text-amber-300" />
+                {totalPeople}
+              </p>
+              <p className="text-[11px] text-blue-200 font-medium mt-1">Contributors</p>
+            </div>
+          </div>
         </div>
+      </section>
 
-        {/* Hero Title */}
-        <h1 className="text-4xl md:text-5xl font-black text-[var(--text-primary)] font-display tracking-tight leading-none">
-          The people <br className="hidden md:inline" />
-          behind the hub.
-        </h1>
-
-        {/* Subtitle / Instructions */}
-        <p className="text-sm md:text-base text-[var(--text-secondary)] font-medium max-w-3xl leading-relaxed">
-          Every department is led by one person and built by many — meet the people designing, securing, and running the Innovation Collaboration Hub.
-        </p>
-
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          {pillDepartments.map((dept) => {
-            const isSelected = selectedDept === dept.id;
-            return (
-              <button
-                key={dept.id}
-                onClick={() => setSelectedDept(dept.id)}
-                className={`px-5 py-2.5 rounded-full text-xs font-extrabold tracking-wide transition-all duration-300 flex items-center gap-2 border shadow-sm ${
-                  isSelected
-                    ? 'bg-amber-600 text-white border-amber-600 shadow-amber-600/20 shadow-md scale-105'
-                    : 'bg-white/80 dark:bg-[var(--card-bg)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border-color)] hover:border-amber-500/40 hover:bg-amber-500/5'
-                }`}
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                {dept.name}
-              </button>
-            );
-          })}
-        </div>
+      {/* Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        {pillDepartments.map((dept) => {
+          const isSelected = selectedDept === dept.id;
+          return (
+            <button
+              key={dept.id}
+              type="button"
+              onClick={() => setSelectedDept(dept.id)}
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer border ${
+                isSelected
+                  ? 'bg-[#0B1F44] text-white border-[#0B1F44] shadow-sm'
+                  : 'bg-white text-[#0B1F44] border-slate-200/90 hover:border-[#2563EB] hover:text-[#2563EB] hover:-translate-y-0.5'
+              }`}
+            >
+              {dept.name}
+            </button>
+          );
+        })}
       </div>
 
       {/* Department Sections */}
-      <div className="space-y-16 pt-4">
+      <div className="space-y-12">
         {filteredDepartments.map((dept) => (
           <DepartmentSection
             key={dept.id}

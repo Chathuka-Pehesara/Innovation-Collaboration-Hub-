@@ -1,11 +1,14 @@
 import axios from 'axios';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY;
 
 const client = axios.create({
   baseURL: AI_SERVICE_URL,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
+    ...(AI_SERVICE_API_KEY && { 'X-API-Key': AI_SERVICE_API_KEY }),
   },
 });
 
@@ -89,7 +92,7 @@ export const getQuickTip = async (data: QuickTipRequest) => {
  * Find teammate suggestions based on user skills and availability.
  */
 export const findTeammates = async (userId: string, maxSuggestions = 5) => {
-  const response = await client.post('/find-teammates', null, {
+  const response = await client.post('/matching/find-teammates', null, {
     params: {
       user_id: userId,
       max_suggestions: maxSuggestions,

@@ -40,64 +40,75 @@ export default function ProfileBadges({ userId }: ProfileBadgesProps) {
     switch (tier.toLowerCase()) {
       case 'platinum':
         return {
-          bg: 'bg-gradient-to-br from-slate-200 via-white to-slate-300',
-          border: 'border-slate-300',
-          text: 'text-slate-800',
-          iconColor: 'text-slate-600',
-          glow: 'shadow-[0_0_20px_rgba(203,213,225,0.6)]',
-          Icon: Trophy
+          pill: 'bg-blue-400/20 text-blue-200 border-blue-300/30',
+          iconWrap: 'bg-blue-400/20 text-blue-200',
+          Icon: Trophy,
         };
       case 'gold':
         return {
-          bg: 'bg-gradient-to-br from-amber-300 via-yellow-200 to-amber-500',
-          border: 'border-amber-400',
-          text: 'text-amber-950',
-          iconColor: 'text-amber-700',
-          glow: 'shadow-[0_0_20px_rgba(251,191,36,0.6)]',
-          Icon: Star
+          pill: 'bg-amber-400/20 text-amber-300 border-amber-300/30',
+          iconWrap: 'bg-amber-400/20 text-amber-300',
+          Icon: Star,
         };
       case 'silver':
         return {
-          bg: 'bg-gradient-to-br from-gray-200 via-gray-100 to-gray-400',
-          border: 'border-gray-400',
-          text: 'text-gray-900',
-          iconColor: 'text-gray-600',
-          glow: 'shadow-[0_0_15px_rgba(156,163,175,0.5)]',
-          Icon: Shield
+          pill: 'bg-slate-300/20 text-slate-200 border-slate-300/30',
+          iconWrap: 'bg-slate-300/20 text-slate-200',
+          Icon: Shield,
         };
       case 'bronze':
       default:
         return {
-          bg: 'bg-gradient-to-br from-orange-300 via-orange-200 to-orange-500',
-          border: 'border-orange-400',
-          text: 'text-orange-950',
-          iconColor: 'text-orange-800',
-          glow: 'shadow-[0_0_15px_rgba(249,115,22,0.4)]',
-          Icon: Medal
+          pill: 'bg-white/15 text-blue-100 border-white/20',
+          iconWrap: 'bg-white/15 text-amber-300',
+          Icon: Medal,
         };
     }
   };
 
   if (loading) {
-    return <div className="animate-pulse h-24 bg-white/40 rounded-2xl w-full"></div>;
+    return (
+      <div className="animate-pulse h-36 bg-white rounded-3xl border border-slate-200/80 w-full" />
+    );
   }
 
   if (badges.length === 0) {
     return (
-      <div className="glass-card p-6 text-center">
-        <Award className="w-8 h-8 text-orange-900/30 mx-auto mb-3" />
-        <p className="text-orange-900/70 text-sm font-medium">No badges earned yet. Take skill assessments to earn them!</p>
+      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 text-center shadow-xs space-y-2">
+        <div className="w-10 h-10 rounded-2xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto">
+          <Award className="w-5 h-5" />
+        </div>
+        <p className="text-slate-500 text-xs font-medium">
+          No badges earned yet. Take skill assessments to earn them.
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="glass-card p-6">
-      <h3 className="font-bold text-orange-950 mb-4 flex items-center gap-2">
-        <Award className="w-5 h-5 text-orange-500" />
-        Achievements ({badges.length})
-      </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] p-6 text-white shadow-md space-y-4">
+      <img
+        src="/lion-watermark.png"
+        alt=""
+        aria-hidden="true"
+        className="absolute -right-4 -bottom-4 w-36 h-auto opacity-[0.1] pointer-events-none select-none"
+      />
+
+      {/* Header */}
+      <div className="relative z-10 flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
+            <Trophy className="w-4 h-4" />
+          </div>
+          <h3 className="font-bold text-base !text-white font-display">Achievements</h3>
+        </div>
+        <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-blue-100">
+          {badges.length} Earned
+        </span>
+      </div>
+
+      {/* Horizontal Achievement Rows */}
+      <div className="relative z-10 space-y-2.5">
         {badges.map((badge, idx) => {
           const config = getTierConfig(badge.tier);
           const Icon = config.Icon;
@@ -105,24 +116,32 @@ export default function ProfileBadges({ userId }: ProfileBadgesProps) {
           return (
             <motion.div
               key={badge.id}
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: idx * 0.1, type: 'spring' }}
-              whileHover={{ scale: 1.05, y: -5 }}
-              className={`relative flex flex-col items-center p-4 rounded-2xl ${config.bg} border ${config.border} ${config.glow} transition-all duration-300 group`}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 transition-colors"
             >
-              {/* Shine effect */}
-              <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-white/0 via-white/40 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-              
-              <div className="p-3 bg-white/30 rounded-full mb-3 backdrop-blur-sm border border-white/40">
-                <Icon className={`w-8 h-8 ${config.iconColor}`} />
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${config.iconWrap}`}
+                >
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="font-bold text-xs !text-white truncate">{badge.name}</h4>
+                  {badge.description && (
+                    <p className="text-[11px] text-blue-100/75 truncate mt-0.5">
+                      {badge.description}
+                    </p>
+                  )}
+                </div>
               </div>
-              <h4 className={`font-extrabold text-sm text-center ${config.text} leading-tight`}>
-                {badge.name}
-              </h4>
-              <p className={`text-[10px] mt-1 font-semibold ${config.iconColor} uppercase tracking-wider text-center opacity-80`}>
+
+              <span
+                className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider shrink-0 ${config.pill}`}
+              >
                 {badge.tier}
-              </p>
+              </span>
             </motion.div>
           );
         })}

@@ -49,6 +49,7 @@ model Project {
   id          String         @id @default(uuid())
   title       String
   description String
+  imageUrl    String?
   status      ProjectStatus  @default(DRAFT)
   categoryId  String?
   category    Category?      @relation(fields: [categoryId], references: [id])

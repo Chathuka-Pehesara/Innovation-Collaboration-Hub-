@@ -2,7 +2,6 @@ import { Response, NextFunction } from 'express';
 import * as chatService from '../services/chatService';
 import { AuthRequest } from '../middleware/auth';
 
-// Helper to determine active userId strictly from authenticated user context
 const getUserId = (req: AuthRequest): string | undefined => {
   return req.user?.userId;
 };
@@ -14,12 +13,11 @@ export const getTeamMessages = async (req: AuthRequest, res: Response, next: Nex
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized: Authentication required' });
     }
-
     const { teamId } = req.params;
     const { limit = '50', before } = req.query;
 
     const parsedLimit = parseInt(limit as string, 10);
-    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : parsedLimit;
+    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : Math.min(parsedLimit, 100);
 
     const messages = await chatService.getTeamMessages(teamId, userId, limitNum, before as string | undefined);
     res.json(messages);
@@ -35,7 +33,6 @@ export const sendTeamMessage = async (req: AuthRequest, res: Response, next: Nex
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized: Authentication required' });
     }
-
     const { teamId } = req.params;
     const { content } = req.body;
 
@@ -58,12 +55,11 @@ export const getDMMessages = async (req: AuthRequest, res: Response, next: NextF
     if (!activeUserId) {
       return res.status(401).json({ error: 'Unauthorized: Authentication required' });
     }
-
     const targetUserId = req.params.userId;
     const { limit = '50', before } = req.query;
 
     const parsedLimit = parseInt(limit as string, 10);
-    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : parsedLimit;
+    const limitNum = isNaN(parsedLimit) || parsedLimit < 1 ? 50 : Math.min(parsedLimit, 100);
 
     const messages = await chatService.getDMMessages(activeUserId, targetUserId, limitNum, before as string | undefined);
     res.json(messages);
@@ -79,7 +75,6 @@ export const sendDMMessage = async (req: AuthRequest, res: Response, next: NextF
     if (!activeUserId) {
       return res.status(401).json({ error: 'Unauthorized: Authentication required' });
     }
-
     const targetUserId = req.params.userId;
     const { content } = req.body;
 
@@ -102,7 +97,6 @@ export const uploadChatFile = async (req: AuthRequest, res: Response, next: Next
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized: Authentication required' });
     }
-
     const { chatId } = req.params;
 
     if (!(req as any).file) {
