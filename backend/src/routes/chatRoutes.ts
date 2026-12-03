@@ -3,6 +3,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import {
+  getConversations,
   getTeamMessages,
   sendTeamMessage,
   getDMMessages,
@@ -58,6 +59,7 @@ const upload = multer({
 
 // Routes — all require authentication
 router.use(authenticate);
+router.get('/conversations', getConversations);
 router.get('/team/:teamId/messages', getTeamMessages);
 router.post('/team/:teamId/messages', sendTeamMessage);
 router.get('/dm/:userId/messages', getDMMessages);

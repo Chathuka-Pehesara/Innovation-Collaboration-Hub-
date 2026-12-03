@@ -253,10 +253,11 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
     }
   }).catch(() => {});
 
-  // Broadcast to socket room
+  // Broadcast to socket room and recipient's personal room
   const io = getIo();
   if (io) {
     io.to(chatId).emit('message:new', message);
+    io.to(targetUserId).emit('message:new', message);
   }
 
   // Trigger notification for the recipient
@@ -269,6 +270,72 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
   );
 
   return message;
+};
+
+// GET /chats/conversations
+export const getUserConversations = async (userId: string) => {
+  const teams = await prisma.team.findMany({
+    where: {
+      OR: [
+        { project: { ownerId: userId } },
+        { members: { some: { userId } } }
+      ]
+    },
+    include: {
+      project: { select: { id: true, title: true } },
+      chat: { select: { id: true, updatedAt: true } }
+    },
+    orderBy: { createdAt: 'desc' }
+  });
+
+  const teamConversations = teams.map((t) => ({
+    id: t.id,
+    name: t.project?.title || 'Team Channel',
+    isGroup: true,
+    teamId: t.id,
+    createdAt: t.createdAt,
+    updatedAt: t.chat?.updatedAt || t.createdAt,
+    unreadCount: 0
+  }));
+
+  const dmChats = await prisma.chat.findMany({
+    where: {
+      isGroup: false,
+      participants: { some: { userId } },
+      messages: { some: {} }
+    },
+    include: {
+      participants: {
+        include: {
+          user: { select: { id: true, name: true } }
+        }
+      },
+      messages: {
+        take: 1,
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true }
+      }
+    },
+    orderBy: { updatedAt: 'desc' }
+  });
+
+  const dmConversations = dmChats
+    .map((dm) => {
+      const other = dm.participants.find((p) => p.userId !== userId);
+      if (!other) return null;
+      return {
+        id: `dm_${other.userId}`,
+        name: other.user?.name || 'Direct Message',
+        isGroup: false,
+        teamId: null,
+        createdAt: dm.createdAt,
+        updatedAt: dm.messages[0]?.createdAt || dm.updatedAt,
+        unreadCount: 0
+      };
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
+
+  return [...teamConversations, ...dmConversations];
 };
 
 // POST /chats/:chatId/files
