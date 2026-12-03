@@ -46,8 +46,10 @@ interface DashboardProject {
 
 function getJoinedMembers(project: DashboardProject): ProjectMemberUser[] {
   const teamMembers = project.team?.members?.map((m) => m.user).filter(Boolean) || [];
-  if (teamMembers.length > 0) return teamMembers;
-  return project.owner ? [project.owner] : [];
+  if (project.owner) {
+    return [project.owner, ...teamMembers.filter((m) => m.id !== project.owner!.id)];
+  }
+  return teamMembers;
 }
 
 const PROJECT_COVERS = [

@@ -41,13 +41,19 @@ export const ensureTeamAndMembership = async (teamId: string, userId: string): P
   });
 
   if (!isMember) {
-    await prisma.teamMember.create({
-      data: {
-        teamId,
-        userId,
-        role: TeamRole.MEMBER
-      }
+    const existingTeam = await prisma.team.findUnique({
+      where: { id: teamId },
+      include: { project: true }
     });
+    if (existingTeam?.project?.ownerId === userId) {
+      await prisma.teamMember.create({
+        data: {
+          teamId,
+          userId,
+          role: TeamRole.LEAD
+        }
+      });
+    }
   }
 };
 

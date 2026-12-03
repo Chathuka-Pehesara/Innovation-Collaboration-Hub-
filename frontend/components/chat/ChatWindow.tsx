@@ -27,6 +27,7 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
     (activeChatId?.startsWith('dm_') ? activeChatId.replace('dm_', '') : 'Team Channel');
 
   const [inputText, setInputText] = useState('');
+  const [sendError, setSendError] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -72,11 +73,12 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
     }, 2000);
   };
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() || !activeChatId) return;
 
-    sendMessage(activeChatId, activeUserId, inputText.trim());
+    const text = inputText.trim();
+    setSendError(null);
     setInputText('');
 
     if (typingTimeoutRef.current) {
@@ -84,6 +86,13 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
     }
     setIsTyping(false);
     emitTypingStop(activeChatId, activeUserId);
+
+    try {
+      await sendMessage(activeChatId, activeUserId, text);
+    } catch (err: any) {
+      setInputText(text);
+      setSendError(err?.response?.data?.error || 'Failed to send message. Please try again.');
+    }
   };
 
   // Handle file uploads/attachments
@@ -179,8 +188,8 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
       {/* Messages Stream */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-slate-500">
-            <span className="text-xs">No messages yet. Send a wave! 👋</span>
+          <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+            <span className="text-xs font-medium">No messages yet. Start the conversation below.</span>
           </div>
         ) : (
           messages.map((message) => (
@@ -203,7 +212,10 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
       </div>
 
       {/* Message Composer Area */}
-      <div className="p-4 border-t border-slate-200/60 dark:border-slate-800/60 bg-slate-50/20 dark:bg-slate-950/20 shrink-0">
+      <div className="p-4 border-t border-slate-200/80 bg-white shrink-0 space-y-2">
+        {sendError && (
+          <p className="text-xs text-rose-600 font-medium px-2">{sendError}</p>
+        )}
         <form onSubmit={handleSend} className="flex gap-2 items-center">
           {/* File attachment picker */}
           <input 

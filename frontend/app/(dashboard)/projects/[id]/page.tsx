@@ -210,12 +210,14 @@ export default function ProjectDetailsPage() {
     );
   }
 
-  const joinedMembers: MemberUser[] =
-    project.team?.members && project.team.members.length > 0
-      ? project.team.members.map((m) => m.user)
-      : project.owner
-      ? [project.owner]
-      : [];
+  const teamMembersList: MemberUser[] =
+    project.team?.members?.map((m) => m.user).filter(Boolean) || [];
+  const joinedMembers: MemberUser[] = project.owner
+    ? [
+        project.owner,
+        ...teamMembersList.filter((m) => m.id !== project.owner!.id),
+      ]
+    : teamMembersList;
 
   const isOwner = Boolean(user?.id && (user.id === project.owner?.id || user.id === project.ownerId));
   const isMember = Boolean(user?.id && joinedMembers.some((m) => m.id === user.id));

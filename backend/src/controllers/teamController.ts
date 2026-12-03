@@ -37,20 +37,28 @@ export const createTeam = async (req: AuthRequest, res: Response, next: NextFunc
     // Check if team already exists
     const existingTeam = await prisma.team.findUnique({ where: { projectId } });
     if (existingTeam) {
-        res.status(400).json({ error: 'Team already exists for this project' });
-        return;
+      res.status(200).json(existingTeam);
+      return;
     }
+
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+
+    const leadUserId = project.ownerId;
 
     const team = await prisma.team.create({
       data: { projectId }
     });
 
-    // Make the creator the LEAD
+    // Always make the project owner the LEAD
     await prisma.teamMember.create({
-      data: { teamId: team.id, userId, role: TeamRole.LEAD }
+      data: { teamId: team.id, userId: leadUserId, role: TeamRole.LEAD }
     });
 
-    await logActivity(team.id, 'Team Created', userId);
+    await logActivity(team.id, 'Team Created', leadUserId);
 
     res.status(201).json(team);
   } catch (error) {
@@ -123,6 +131,26 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
       return;
     }
+
+    const team = await prisma.team.findUnique({
+      where: { id: req.params.id },
+      include: { project: true }
+    });
+    if (!team) {
+      res.status(404).json({ error: 'Team not found' });
+      return;
+    }
+    if (team.project.ownerId === actorId) {
+      res.status(400).json({ error: 'Project owner is already the team lead' });
+      return;
+    }
+
+    // Ensure the project owner is recorded as LEAD
+    await prisma.teamMember.upsert({
+      where: { teamId_userId: { teamId: team.id, userId: team.project.ownerId } },
+      update: {},
+      create: { teamId: team.id, userId: team.project.ownerId, role: TeamRole.LEAD }
+    });
     
     const existing = await prisma.teamInvite.findUnique({
       where: {

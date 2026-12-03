@@ -184,6 +184,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
     } catch (error) {
       console.error('Error sending message:', error);
+      throw error;
     }
   },
 
