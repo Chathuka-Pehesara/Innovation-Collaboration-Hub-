@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Chat, Message } from '../../types/chat';
 import * as chatApi from '../api/chatApi';
+import { api } from '../api';
 
 interface ChatState {
   conversations: Chat[];
@@ -12,6 +13,7 @@ interface ChatState {
   isSocketConnected: boolean;
 
   fetchConversations: (userId: string) => Promise<void>;
+  ensureConversation: (chat: { id: string; name: string; isGroup: boolean; teamId?: string }) => void;
   setActiveChatId: (chatId: string | null) => void;
   fetchMessages: (chatId: string) => Promise<void>;
   sendMessage: (chatId: string, userId: string, content: string) => Promise<void>;
@@ -39,28 +41,71 @@ export const useChatStore = create<ChatState>((set, get) => ({
     set({ isLoading: true });
     try {
       const cachedChats = localStorage.getItem(`chats_${userId}`);
-      let chats: Chat[] = cachedChats ? JSON.parse(cachedChats) : [];
+      const cached: Chat[] = cachedChats ? JSON.parse(cachedChats) : [];
+      // Drop legacy mock 'team_123' if it was cached previously
+      const dmAndSaved = cached.filter((c) => c.id !== 'team_123');
 
-      const defaultTeamId = 'team_123';
-      const hasDefaultTeam = chats.some(c => c.teamId === defaultTeamId);
-      if (!hasDefaultTeam) {
-        chats.unshift({
-          id: defaultTeamId,
-          name: 'Team Alpha Workspace',
-          isGroup: true,
-          teamId: defaultTeamId,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          unreadCount: 0
-        });
+      let projectTeams: Chat[] = [];
+      try {
+        const { data } = await api.get('/projects', { params: { page: 1, limit: 50 } });
+        const list = Array.isArray(data?.data) ? data.data : [];
+        projectTeams = list
+          .filter((p: any) => {
+            if (!p.team?.id) return false;
+            if (p.ownerId === userId) return true;
+            return Array.isArray(p.team.members) && p.team.members.some((m: any) => m.user?.id === userId || m.userId === userId);
+          })
+          .map((p: any) => ({
+            id: p.team.id,
+            name: p.title,
+            isGroup: true,
+            teamId: p.team.id,
+            createdAt: p.createdAt || new Date().toISOString(),
+            updatedAt: p.updatedAt || new Date().toISOString(),
+            unreadCount: 0,
+          }));
+      } catch (err) {
+        console.error('Failed to load project team chats:', err);
       }
 
-      set({ conversations: chats });
+      const mergedMap = new Map<string, Chat>();
+      for (const c of projectTeams) mergedMap.set(c.id, c);
+      for (const c of dmAndSaved) {
+        if (!mergedMap.has(c.id)) mergedMap.set(c.id, c);
+      }
+
+      const merged = Array.from(mergedMap.values());
+      localStorage.setItem(`chats_${userId}`, JSON.stringify(merged));
+      set({ conversations: merged });
     } catch (error) {
       console.error('Error loading conversations:', error);
     } finally {
       set({ isLoading: false });
     }
+  },
+
+  ensureConversation: (chat) => {
+    set((state) => {
+      const exists = state.conversations.some((c) => c.id === chat.id);
+      if (exists) return state;
+      const next = [
+        {
+          id: chat.id,
+          name: chat.name,
+          isGroup: chat.isGroup,
+          teamId: chat.teamId ?? null,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          unreadCount: 0,
+        },
+        ...state.conversations,
+      ];
+      const userId = localStorage.getItem('userId');
+      if (userId) {
+        localStorage.setItem(`chats_${userId}`, JSON.stringify(next));
+      }
+      return { conversations: next };
+    });
   },
 
   setActiveChatId: (chatId) => {

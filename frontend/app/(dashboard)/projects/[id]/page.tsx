@@ -176,6 +176,23 @@ export default function ProjectDetailsPage() {
     }
   };
 
+  const handleOpenTeamChat = async () => {
+    if (!project) return;
+    try {
+      let teamId = project.team?.id;
+      if (!teamId) {
+        const { data: createdTeam } = await api.post('/teams', { projectId: project.id });
+        teamId = createdTeam.id;
+      }
+      router.push(
+        `/messages?teamId=${encodeURIComponent(teamId!)}&name=${encodeURIComponent(project.title)}`
+      );
+    } catch (err: any) {
+      setToastType('error');
+      setToastMsg(err.response?.data?.error || 'Could not open team chat.');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center p-24 space-y-4">
@@ -282,8 +299,8 @@ export default function ProjectDetailsPage() {
                   onClick={() =>
                     router.push(
                       `/messages?dm=${encodeURIComponent(
-                        project.owner?.name || project.ownerId
-                      )}`
+                        project.owner?.id || project.ownerId
+                      )}&name=${encodeURIComponent(project.owner?.name || 'Project Lead')}`
                     )
                   }
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
@@ -297,7 +314,7 @@ export default function ProjectDetailsPage() {
             {(isOwner || isMember) && (
               <button
                 type="button"
-                onClick={() => router.push('/messages')}
+                onClick={handleOpenTeamChat}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <MessageSquare size={15} className="text-[#2563EB]" />

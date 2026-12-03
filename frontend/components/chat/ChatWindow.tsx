@@ -11,6 +11,7 @@ interface ChatWindowProps {
 
 export default function ChatWindow({ activeUserId }: ChatWindowProps) {
   const { 
+    conversations,
     activeChatId, 
     messages, 
     sendMessage, 
@@ -19,6 +20,11 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
     typingUsers, 
     isSocketConnected 
   } = useChatStore();
+
+  const activeConversation = conversations.find((c) => c.id === activeChatId);
+  const activeChatTitle =
+    activeConversation?.name ||
+    (activeChatId?.startsWith('dm_') ? activeChatId.replace('dm_', '') : 'Team Channel');
 
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -161,7 +167,7 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
           </div>
           <div>
             <h3 className="font-bold text-[#0B1F44] font-display">
-              {activeChatId.startsWith('dm_') ? activeChatId.replace('dm_', '') : 'Team Channel'}
+              {activeChatTitle}
             </h3>
             <p className="text-[11px] text-slate-500">
               {activeChatId.startsWith('dm_') ? 'Secure Direct Conversation' : 'Team Workspace Discussion'}

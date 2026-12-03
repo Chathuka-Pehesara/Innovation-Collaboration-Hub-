@@ -4,29 +4,49 @@ import { useEffect, useState } from 'react';
 import ChatSidebar from '../../../components/chat/ChatSidebar';
 import ChatWindow from '../../../components/chat/ChatWindow';
 import { useChatStore } from '../../../lib/store/chatStore';
+import { useAuthStore } from '../../../lib/authStore';
 import { initSocket, disconnectSocket } from '../../../lib/sockets/chatSocket';
 
 export default function MessagesPage() {
-  const { fetchConversations, setActiveChatId } = useChatStore();
+  const { fetchConversations, ensureConversation, setActiveChatId } = useChatStore();
+  const { user } = useAuthStore();
   const [activeUser, setActiveUser] = useState<string | null>(null);
 
-  // Read current active user ID and optional ?dm= target from URL query
+  // Read current active user ID and optional ?teamId= / ?dm= target from URL query
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const searchParams = new URLSearchParams(window.location.search);
       const queryUserId = searchParams.get('userId');
+      const teamId = searchParams.get('teamId');
       const dmTarget = searchParams.get('dm');
+      const targetName = searchParams.get('name');
       const storedUserId = localStorage.getItem('userId');
 
-      const currentUserId = queryUserId || storedUserId || 'user_123';
+      const currentUserId = user?.id || queryUserId || storedUserId;
+      if (!currentUserId) return;
+
       setActiveUser(currentUserId);
       localStorage.setItem('userId', currentUserId);
 
-      if (dmTarget) {
-        setActiveChatId(`dm_${dmTarget}`);
+      if (teamId) {
+        ensureConversation({
+          id: teamId,
+          name: targetName || 'Project Team Chat',
+          isGroup: true,
+          teamId,
+        });
+        setActiveChatId(teamId);
+      } else if (dmTarget) {
+        const dmId = `dm_${dmTarget}`;
+        ensureConversation({
+          id: dmId,
+          name: targetName || dmTarget,
+          isGroup: false,
+        });
+        setActiveChatId(dmId);
       }
     }
-  }, [setActiveChatId]);
+  }, [user?.id, ensureConversation, setActiveChatId]);
 
   // Connect socket and fetch chats
   useEffect(() => {
