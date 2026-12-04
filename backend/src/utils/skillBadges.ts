@@ -39,3 +39,40 @@ export async function awardSkillBadges(userId: string, skillName: string, newSco
   }
   return earned;
 }
+
+/**
+ * Awards `xpPerSkill` to each UserSkill on `userId`'s profile that matches `projectSkillIds`,
+ * updates total User.xp, and checks badge thresholds.
+ */
+export async function awardProjectMatchingSkillXp(
+  userId: string,
+  projectSkillIds: string[],
+  xpPerSkill: number
+): Promise<number> {
+  if (!userId || projectSkillIds.length === 0 || xpPerSkill <= 0) return 0;
+
+  const matchingUserSkills = await prisma.userSkill.findMany({
+    where: { userId, skillId: { in: projectSkillIds } },
+    include: { skill: true },
+  });
+
+  for (const us of matchingUserSkills) {
+    const newSkillScore = us.score + xpPerSkill;
+    await prisma.userSkill.update({
+      where: { id: us.id },
+      data: { score: newSkillScore },
+    });
+    await awardSkillBadges(userId, us.skill.name, newSkillScore);
+  }
+
+  if (matchingUserSkills.length > 0) {
+    await prisma.user
+      .update({
+        where: { id: userId },
+        data: { xp: { increment: matchingUserSkills.length * xpPerSkill } },
+      })
+      .catch(() => {});
+  }
+
+  return matchingUserSkills.length * xpPerSkill;
+}

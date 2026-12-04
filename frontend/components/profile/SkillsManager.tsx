@@ -12,6 +12,8 @@ import { Skill, getProfileSkills, removeSkill } from '@/lib/api/profileApi';
 import Toast from '@/components/Toast';
 import QuizModal from './QuizModal';
 import { SkillBadge } from './SkillBadge';
+import CoHubXpIcon from '@/components/ui/CoHubXpIcon';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   ClipboardCheck,
@@ -23,6 +25,11 @@ import {
   Shield,
   Medal,
   Compass,
+  Users,
+  CheckSquare,
+  FolderCheck,
+  ShieldCheck,
+  Briefcase,
 } from 'lucide-react';
 
 interface SkillsManagerProps {
@@ -82,6 +89,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
   const [showSupportedSkills, setShowSupportedSkills] = useState(false);
+  const [showXpGuide, setShowXpGuide] = useState(false);
 
   const commonSkills = [
     'React',
@@ -287,13 +295,23 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
               ? 'Supported Assessment Skills (click to select)'
               : 'Skill Tiers Showcase (Max 100 XP)'}
           </h3>
-          <button
-            type="button"
-            onClick={() => setShowSupportedSkills(!showSupportedSkills)}
-            className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#EFF6FF] border border-slate-200 hover:border-[#2563EB] text-xs font-semibold text-[#0B1F44] hover:text-[#2563EB] transition-all cursor-pointer shadow-2xs"
-          >
-            {showSupportedSkills ? 'View Tier Badges' : 'View Supported Skills'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowXpGuide(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0B1F44] hover:bg-[#16336B] text-white text-xs font-semibold transition-all cursor-pointer shadow-2xs"
+            >
+              <CoHubXpIcon size={14} className="text-amber-300" />
+              <span>How to Earn Skill XP</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowSupportedSkills(!showSupportedSkills)}
+              className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#EFF6FF] border border-slate-200 hover:border-[#2563EB] text-xs font-semibold text-[#0B1F44] hover:text-[#2563EB] transition-all cursor-pointer shadow-2xs"
+            >
+              {showSupportedSkills ? 'View Tier Badges' : 'View Supported Skills'}
+            </button>
+          </div>
         </div>
 
         {showSupportedSkills ? (
@@ -366,11 +384,20 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
       )}
 
       {/* Tip Banner */}
-      <div className="flex items-center gap-2.5 text-xs text-[#0B1F44] font-medium bg-[#EFF6FF]/70 px-4 py-3 rounded-2xl border border-blue-200/70">
-        <Lightbulb size={15} className="text-[#2563EB] shrink-0" />
-        <span>
-          Pass skill assessments to upgrade your tier — each passed test grants up to 50 XP.
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#0B1F44] font-medium bg-[#EFF6FF]/70 px-4 py-3 rounded-2xl border border-blue-200/70">
+        <div className="flex items-center gap-2.5">
+          <Lightbulb size={15} className="text-[#2563EB] shrink-0" />
+          <span>
+            Each skill starts with a one-time <strong>+10 XP</strong> entry test. Grow your skill XP fairly by joining projects, completing tasks, and finishing builds!
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowXpGuide(true)}
+          className="text-[#2563EB] font-bold hover:underline underline-offset-4 cursor-pointer shrink-0"
+        >
+          View XP Rules →
+        </button>
       </div>
 
       {isQuizOpen && (
@@ -380,6 +407,142 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
           onSuccess={handleQuizSuccess}
         />
       )}
+
+      {/* Creative Skill XP Guide Modal */}
+      <AnimatePresence>
+        {showXpGuide && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowXpGuide(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#081632]/65 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              transition={{ type: 'spring', bounce: 0.25, duration: 0.4 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-3xl border border-slate-200/90 shadow-2xl"
+            >
+              {/* Dark-Navy Co Hub Header */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] p-6 text-white">
+                <img
+                  src="/lion-watermark.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute right-6 -bottom-4 w-32 h-auto opacity-[0.12] pointer-events-none select-none"
+                />
+                <div className="relative z-10 flex items-start justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/35 text-amber-300 flex items-center justify-center shrink-0">
+                      <CoHubXpIcon size={22} />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-blue-200">
+                        Co Hub Progression Guide
+                      </span>
+                      <h3 className="text-xl font-extrabold !text-white font-display">
+                        How to Earn More Skill XP
+                      </h3>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowXpGuide(false)}
+                    className="p-2 rounded-xl text-blue-100 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Rules Cards */}
+              <div className="p-6 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {[
+                    {
+                      title: '1. Entry Skill Verification',
+                      xp: '+10 XP',
+                      desc: 'Pass a one-time assessment to verify and add a skill to your profile.',
+                      Icon: ClipboardCheck,
+                      badge: 'bg-[#EFF6FF] text-[#2563EB] border-blue-200',
+                    },
+                    {
+                      title: '2. Join a Project Team',
+                      xp: '+5 XP / skill',
+                      desc: 'Earn +5 XP for each of your verified skills that matches the project’s required skills.',
+                      Icon: Users,
+                      badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    },
+                    {
+                      title: '3. Complete Kanban Tasks',
+                      xp: '+5 XP / skill',
+                      desc: 'When your assigned project task is marked Done, matching project skills gain +5 XP.',
+                      Icon: CheckSquare,
+                      badge: 'bg-sky-50 text-sky-700 border-sky-200',
+                    },
+                    {
+                      title: '4. Complete a Project',
+                      xp: '+15 XP / skill',
+                      desc: 'When the owner marks a project Completed, active members earn +15 XP per matching skill.',
+                      Icon: FolderCheck,
+                      badge: 'bg-amber-50 text-amber-800 border-amber-200',
+                    },
+                  ].map((rule) => {
+                    const Icon = rule.Icon;
+                    return (
+                      <div
+                        key={rule.title}
+                        className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 space-y-2 hover:border-[#2563EB]/40 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="w-8 h-8 rounded-xl bg-white border border-slate-200/80 text-[#0B1F44] flex items-center justify-center">
+                            <Icon size={15} />
+                          </div>
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${rule.badge}`}
+                          >
+                            {rule.xp}
+                          </span>
+                        </div>
+                        <h4 className="text-sm font-bold text-[#0B1F44] font-display">
+                          {rule.title}
+                        </h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">{rule.desc}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Portfolio Evidence Note */}
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-4 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+                    <Briefcase size={15} />
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-[#0B1F44]">
+                      Portfolio &amp; Real Work Showcase
+                    </h4>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                      Add real deployed links and GitHub repositories in your <strong>Portfolio</strong> tab to demonstrate your skills to project owners.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Anti-Cheat Fairness Note */}
+                <div className="rounded-2xl bg-[#0B1F44] text-white p-4 flex items-start gap-3">
+                  <ShieldCheck size={18} className="text-amber-300 shrink-0 mt-0.5" />
+                  <p className="text-xs text-blue-100/90 leading-relaxed">
+                    <strong className="!text-white">Fair Play Rule:</strong> Entry skill tests can only be taken once per skill so nobody can farm XP using external AI tools. Higher tiers (<strong className="text-amber-300">Bronze 25 → Silver 50 → Gold 75 → Platinum 100</strong>) are earned through real team collaboration.
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
