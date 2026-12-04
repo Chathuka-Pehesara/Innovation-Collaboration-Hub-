@@ -13,12 +13,6 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
             &copy; {new Date().getFullYear()} Co Hub. All rights reserved.
           </span>
           <Link
-            href="/contributors"
-            className="text-[#0B1F44] font-semibold hover:text-[#2563EB] transition-colors hover:underline underline-offset-4"
-          >
-            Contributors
-          </Link>
-          <Link
             href="#"
             className="hover:text-[#0B1F44] transition-colors hover:underline underline-offset-4"
           >
@@ -87,7 +81,6 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               { name: 'Matching', href: '/match' },
               { name: 'Mentorship', href: '/messages' },
               { name: 'Leaderboard', href: '/leaderboard' },
-              { name: 'Contributors', href: '/contributors' },
               { name: 'Settings', href: '/settings' },
             ].map((item) => (
               <li key={item.name}>
@@ -120,7 +113,6 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
       <div className="pt-5 border-t border-[var(--border-color)] flex flex-col md:flex-row justify-between items-center gap-4 relative z-10">
         <div className="flex flex-wrap justify-center gap-5 text-xs text-[var(--text-secondary)] font-medium">
           <span suppressHydrationWarning>&copy; {new Date().getFullYear()} Co Hub. All rights reserved.</span>
-          <Link href="/contributors" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4 text-[var(--accent-primary)] font-semibold">Contributors</Link>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Privacy Policy</Link>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>
         </div>

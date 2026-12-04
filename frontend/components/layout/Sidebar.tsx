@@ -14,7 +14,6 @@ import {
   Trophy,
   Settings,
   ShieldAlert,
-  Star,
   Activity,
   PanelLeftClose,
   PanelLeftOpen,
@@ -47,7 +46,6 @@ export default function Sidebar() {
     { name: 'Team Matching', href: '/match', icon: Users },
     { name: 'Chat / Mentors', href: '/messages', icon: MessageSquare },
     { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-    { name: 'Contributors', href: '/contributors', icon: Star },
     { name: 'My Profile', href: '/profile', icon: User },
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
