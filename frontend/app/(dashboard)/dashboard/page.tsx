@@ -182,15 +182,8 @@ export default function DashboardPage() {
       featured: false,
     },
     {
-      title: 'Find Students',
-      subtitle: 'Connect with peers',
-      href: '/students',
-      icon: Users,
-      featured: false,
-    },
-    {
       title: 'Team Matching',
-      subtitle: 'Let AI find your team',
+      subtitle: 'AI matches & student search',
       href: '/match',
       icon: Sparkles,
       featured: false,
@@ -270,8 +263,8 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Overlapping 5-Card Quick Navigation Row (Uniform White Style) */}
-        <section className="-mt-10 relative z-20 px-2 md:px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        {/* Overlapping 4-Card Quick Navigation Row (Uniform White Style) */}
+        <section className="-mt-10 relative z-20 px-2 md:px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {quickCards.map((card) => {
             const Icon = card.icon;
             return (

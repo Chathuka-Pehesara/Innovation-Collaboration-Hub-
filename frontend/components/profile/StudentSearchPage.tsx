@@ -7,7 +7,7 @@
 
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { searchStudents, Student } from '@/lib/api/profileApi';
@@ -31,7 +31,11 @@ const SKILL_OPTIONS = [
   { value: 'Machine Learning', label: 'Machine Learning' },
 ];
 
-export default function StudentSearchPage() {
+interface StudentSearchPageProps {
+  embedded?: boolean;
+}
+
+export default function StudentSearchPage({ embedded = false }: StudentSearchPageProps) {
   const [query, setQuery] = useState('');
   const [skillFilter, setSkillFilter] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
@@ -40,12 +44,6 @@ export default function StudentSearchPage() {
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, total: 0 });
 
   const handleSearch = useCallback(async (page = 1) => {
-    if (!query.trim() && !skillFilter.trim()) {
-      setStudents([]);
-      setError(null);
-      return;
-    }
-
     setIsLoading(true);
     setError(null);
 
@@ -70,6 +68,10 @@ export default function StudentSearchPage() {
     }
   }, [query, skillFilter]);
 
+  useEffect(() => {
+    handleSearch(1);
+  }, []);
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       handleSearch(1);
@@ -78,15 +80,16 @@ export default function StudentSearchPage() {
 
   return (
     <div className="space-y-6 fade-in-up">
-      {/* Header and Title */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold text-[#0B1F44] tracking-tight font-display">
-          Find Students
-        </h1>
-        <p className="text-slate-500 text-sm">
-          Search for students by name or skill to find collaboration partners
-        </p>
-      </div>
+      {!embedded && (
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-extrabold text-[#0B1F44] tracking-tight font-display">
+            Find Students
+          </h1>
+          <p className="text-slate-500 text-sm">
+            Search for students by name or skill to find collaboration partners
+          </p>
+        </div>
+      )}
 
       {/* Search Filter Section */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
@@ -126,7 +129,7 @@ export default function StudentSearchPage() {
             <button
               type="button"
               onClick={() => handleSearch(1)}
-              disabled={isLoading || (!query.trim() && !skillFilter.trim())}
+              disabled={isLoading}
               className="btn-primary w-full py-3 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
             >
               <Search size={15} />
@@ -141,7 +144,7 @@ export default function StudentSearchPage() {
 
       {isLoading && <LoadingSkeleton />}
 
-      {!isLoading && students.length === 0 && (query || skillFilter) && (
+      {!isLoading && students.length === 0 && (
         <EmptyState message="No students found. Try different search criteria." />
       )}
 
