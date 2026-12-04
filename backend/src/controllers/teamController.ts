@@ -243,6 +243,44 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
   }
 };
 
+// Get all invitations received by the current user
+export const getMyInvites = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+
+    const invites = await prisma.teamInvite.findMany({
+      where: {
+        userId,
+        type: TeamInviteType.INVITE,
+      },
+      include: {
+        team: {
+          include: {
+            project: {
+              include: {
+                category: { select: { id: true, name: true } },
+                owner: { select: { id: true, name: true, avatarUrl: true } },
+              },
+            },
+            members: {
+              select: { userId: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.json(invites);
+  } catch (error) {
+    next(error);
+  }
+};
+
 // Accept or decline an invite
 export const respondToInvite = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {

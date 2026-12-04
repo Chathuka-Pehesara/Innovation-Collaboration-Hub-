@@ -32,7 +32,7 @@ export default function MatchPage() {
         </div>
 
         {/* Mode Switcher */}
-        <div className="inline-flex items-center p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs self-start">
+        <div className="inline-flex flex-wrap items-center p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs self-start gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('ai')}

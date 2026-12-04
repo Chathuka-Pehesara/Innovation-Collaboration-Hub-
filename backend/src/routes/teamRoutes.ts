@@ -6,6 +6,7 @@ import {
   createTeam,
   getTeamByProject,
   getTeamDetails,
+  getMyInvites,
   sendInvite,
   applyToTeam,
   respondToInvite,
@@ -60,6 +61,7 @@ const upload = multer({
 
 // Routes
 router.post('/', authenticate, createTeam);
+router.get('/invites/me', authenticate, getMyInvites);
 router.get('/project/:projectId', authenticate, getTeamByProject);
 router.get('/:id', authenticate, getTeamDetails);
 
