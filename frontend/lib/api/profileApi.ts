@@ -168,8 +168,8 @@ export const generateQuiz = async (skillName: string) => {
   return response.data;
 };
 
-export const evaluateQuiz = async (skillName: string, answers: number[]) => {
-  const response = await apiClient.post('/quizzes/evaluate', { skillName, answers });
+export const evaluateQuiz = async (skillName: string, answers: number[], quizId?: string | null) => {
+  const response = await apiClient.post('/quizzes/evaluate', { skillName, answers, quizId });
   return response.data;
 };
 

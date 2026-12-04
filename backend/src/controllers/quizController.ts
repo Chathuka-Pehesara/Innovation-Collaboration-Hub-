@@ -1,17 +1,26 @@
 import { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
 import { PrismaClient, SkillLevel, BadgeTier } from '@prisma/client';
+import { buildRandomizedQuiz, QuestionItem } from '../data/skillQuestionBank';
 
 const prisma = new PrismaClient();
 
-// Mock question bank for testing the flow
-const MOCK_QUESTIONS: Record<string, any[]> = {
-  default: [
-    { question: "What is a key benefit of this skill?", options: ["Speed", "Cost", "Security", "All of the above"], answer: 3 },
-    { question: "Which tool is most commonly associated with this?", options: ["Hammer", "IDE", "Browser", "None"], answer: 1 },
-    { question: "Is this skill used in frontend or backend?", options: ["Frontend", "Backend", "Both", "Neither"], answer: 2 },
-    { question: "What is the primary language used?", options: ["Python", "JavaScript", "C++", "Varies"], answer: 3 },
-    { question: "How do you define a variable?", options: ["var", "let", "const", "Depends on language"], answer: 3 }
-  ]
+interface ActiveQuizSession {
+  userId?: string;
+  skillName: string;
+  questions: QuestionItem[];
+  expiresAt: number;
+}
+
+const activeQuizSessions = new Map<string, ActiveQuizSession>();
+
+const cleanupExpiredQuizzes = () => {
+  const now = Date.now();
+  for (const [id, session] of activeQuizSessions.entries()) {
+    if (session.expiresAt <= now) {
+      activeQuizSessions.delete(id);
+    }
+  }
 };
 
 export const generateQuiz = async (req: Request, res: Response, next: NextFunction) => {
@@ -21,12 +30,26 @@ export const generateQuiz = async (req: Request, res: Response, next: NextFuncti
       res.status(400).json({ error: 'skillName is required' });
       return;
     }
-    
-    // For Phase 1 MVP, we return mock questions to ensure the gamification loop works.
-    const questions = MOCK_QUESTIONS[skillName.toLowerCase()] || MOCK_QUESTIONS.default;
-    
-    // We don't send the answer index to the frontend for security
-    res.json({ questions: questions.map((q: any) => ({ question: q.question, options: q.options })) });
+
+    cleanupExpiredQuizzes();
+
+    const user = (req as any).user;
+    const userId = user?.id || user?.userId;
+    const questions = buildRandomizedQuiz(skillName, 5);
+    const quizId = crypto.randomUUID();
+
+    activeQuizSessions.set(quizId, {
+      userId,
+      skillName: skillName.trim(),
+      questions,
+      expiresAt: Date.now() + 30 * 60 * 1000, // 30 minutes
+    });
+
+    // Never send answer indices to the frontend
+    res.json({
+      quizId,
+      questions: questions.map((q) => ({ question: q.question, options: q.options })),
+    });
   } catch (error) {
     next(error);
   }
@@ -41,12 +64,17 @@ export const evaluateQuiz = async (req: Request, res: Response, next: NextFuncti
     }
     const userId = user.id || user.userId;
 
-    const { skillName, answers } = req.body;
+    const { skillName, answers, quizId } = req.body;
     if (!skillName || !Array.isArray(answers)) {
       res.status(400).json({ error: 'skillName and answers array are required' });
       return;
     }
-    
+
+    const session = quizId ? activeQuizSessions.get(quizId) : undefined;
+    if (quizId) {
+      activeQuizSessions.delete(quizId);
+    }
+
     // Find or create skill
     let skill = await prisma.skill.findUnique({
       where: { name: skillName.trim() }
@@ -59,8 +87,7 @@ export const evaluateQuiz = async (req: Request, res: Response, next: NextFuncti
     }
     
     const skillId = skill.id;
-    
-    const questions = MOCK_QUESTIONS[skillName.toLowerCase()] || MOCK_QUESTIONS.default;
+    const questions = session?.questions || buildRandomizedQuiz(skillName, 5);
     
     let correctCount = 0;
     answers.forEach((ans: number, index: number) => {
@@ -150,6 +177,13 @@ export const evaluateQuiz = async (req: Request, res: Response, next: NextFuncti
           }
         }
       }
+    }
+
+    if (passed) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { xp: { increment: score * 10 } }
+      }).catch(() => {});
     }
 
     res.json({ passed, score, correctCount, total: questions.length, skill, badgesEarned: badgeEarned });
