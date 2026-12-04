@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Compass,
   Users,
+  User,
   Sparkles,
   MessageSquare,
   Trophy,
@@ -47,6 +48,7 @@ export default function Sidebar() {
     { name: 'Chat / Mentors', href: '/messages', icon: MessageSquare },
     { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
     { name: 'Contributors', href: '/contributors', icon: Star },
+    { name: 'My Profile', href: '/profile', icon: User },
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
 

@@ -34,5 +34,5 @@ export default function SettingsPage() {
     );
   }
 
-  return <ProfileDashboard userId={userId} />;
+  return <ProfileDashboard userId={userId} mode="settings" defaultTab="edit" />;
 }

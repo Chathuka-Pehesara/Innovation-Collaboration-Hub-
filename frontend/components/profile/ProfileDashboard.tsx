@@ -37,20 +37,25 @@ type ProfileTab = 'overview' | 'edit' | 'skills' | 'portfolio' | 'availability';
 
 interface ProfileDashboardProps {
   userId: string;
+  mode?: 'all' | 'profile' | 'settings';
   defaultTab?: ProfileTab | 'avatar';
 }
 
 export default function ProfileDashboard({
   userId,
-  defaultTab = 'overview',
+  mode = 'all',
+  defaultTab,
 }: ProfileDashboardProps) {
+  const resolvedDefault: ProfileTab =
+    defaultTab === 'avatar'
+      ? 'edit'
+      : defaultTab || (mode === 'settings' ? 'edit' : 'overview');
+
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProfileTab>(
-    defaultTab === 'avatar' ? 'edit' : defaultTab
-  );
+  const [activeTab, setActiveTab] = useState<ProfileTab>(resolvedDefault);
 
   useEffect(() => {
     fetchProfile();
@@ -73,13 +78,20 @@ export default function ProfileDashboard({
   if (error) return <EmptyState message={error} />;
   if (!profile) return <EmptyState message="Profile not found" />;
 
-  const tabs: Array<{ id: ProfileTab; label: string; Icon: typeof User }> = [
+  const allTabs: Array<{ id: ProfileTab; label: string; Icon: typeof User }> = [
     { id: 'overview', label: 'Overview', Icon: User },
     { id: 'edit', label: 'Edit Profile', Icon: Edit3 },
     { id: 'skills', label: 'Skills', Icon: Code2 },
     { id: 'portfolio', label: 'Portfolio', Icon: Briefcase },
     { id: 'availability', label: 'Availability', Icon: Calendar },
   ];
+
+  const tabs =
+    mode === 'profile'
+      ? allTabs.filter((t) => t.id === 'overview' || t.id === 'skills' || t.id === 'portfolio')
+      : mode === 'settings'
+      ? allTabs.filter((t) => t.id === 'edit' || t.id === 'availability')
+      : allTabs;
 
   return (
     <div className="space-y-6 relative z-10 w-full max-w-7xl mx-auto pb-10">
@@ -168,7 +180,7 @@ export default function ProfileDashboard({
             >
               {isActive && (
                 <motion.div
-                  layoutId="activeProfileTab"
+                  layoutId={`activeProfileTab-${mode}`}
                   className="absolute inset-0 bg-[#0B1F44] rounded-xl shadow-sm -z-10"
                   transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
                 />
