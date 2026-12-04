@@ -3,18 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { findTeammatesApi, TeammateResult } from '@/lib/api/aiApi';
-import { api } from '@/lib/api';
 import { useAuthStore } from '@/lib/authStore';
-import CustomSelect from '../ui/CustomSelect';
+import InviteProjectModal, { fetchOwnedActiveProjects, OwnedProject } from './InviteProjectModal';
 import Toast from '../Toast';
-import { Award, UserPlus, Loader2, ArrowRight, ShieldCheck, MessageSquare, X, FolderKanban } from 'lucide-react';
-
-interface OwnedProject {
-  id: string;
-  title: string;
-  status: string;
-  team?: { id: string } | null;
-}
+import { Award, UserPlus, ArrowRight, ShieldCheck, MessageSquare } from 'lucide-react';
 
 function isSuperAdminUser(tm: TeammateResult): boolean {
   const spec = (tm.specialization || '').toLowerCase();
@@ -28,34 +20,22 @@ export default function AIMatchPanel() {
   const [teammates, setTeammates] = useState<TeammateResult[]>([]);
   const [ownedProjects, setOwnedProjects] = useState<OwnedProject[]>([]);
   const [inviteTarget, setInviteTarget] = useState<{ userId: string; name: string } | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
-  const [invitingId, setInvitingId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadMatches() {
       try {
         setLoading(true);
-        const [matchRes, projRes] = await Promise.all([
+        const [matchRes, mine] = await Promise.all([
           findTeammatesApi(),
-          api.get('/projects', { params: { page: 1, limit: 50 } }).catch(() => ({ data: { data: [] } })),
+          fetchOwnedActiveProjects(user?.id),
         ]);
-        const filtered = (matchRes.suggestions || []).filter((tm) => !isSuperAdminUser(tm));
-        setTeammates(filtered);
-
-        const allProjects: any[] = Array.isArray(projRes.data?.data) ? projRes.data.data : [];
-        const mine = allProjects.filter(
-          (p) =>
-            user?.id &&
-            p.ownerId === user.id &&
-            p.status !== 'COMPLETED' &&
-            p.status !== 'ARCHIVED'
+        const filtered = (matchRes.suggestions || []).filter(
+          (tm) => !isSuperAdminUser(tm) && (!user?.id || tm.user_id !== user.id)
         );
+        setTeammates(filtered);
         setOwnedProjects(mine);
-        if (mine.length > 0) {
-          setSelectedProjectId(mine[0].id);
-        }
       } catch (err) {
         console.error('Failed to load teammate suggestions:', err);
         setToastMessage('Failed to load real teammates. Please try again later.');
@@ -67,40 +47,6 @@ export default function AIMatchPanel() {
 
     loadMatches();
   }, [user?.id]);
-
-  const handleOpenInviteModal = (userId: string, name: string) => {
-    if (ownedProjects.length === 0) return;
-    setSelectedProjectId((prev) => prev || ownedProjects[0].id);
-    setInviteTarget({ userId, name });
-  };
-
-  const handleConfirmInvite = async () => {
-    if (!inviteTarget || !selectedProjectId) return;
-    const targetProject = ownedProjects.find((p) => p.id === selectedProjectId);
-    if (!targetProject) return;
-
-    try {
-      setInvitingId(inviteTarget.userId);
-      let teamId = targetProject.team?.id;
-      if (!teamId) {
-        const { data: createdTeam } = await api.post('/teams', { projectId: targetProject.id });
-        teamId = createdTeam.id;
-        setOwnedProjects((prev) =>
-          prev.map((p) => (p.id === targetProject.id ? { ...p, team: { id: teamId! } } : p))
-        );
-      }
-
-      await api.post(`/teams/${teamId}/invite`, { userId: inviteTarget.userId });
-      setToastType('success');
-      setToastMessage(`Invitation sent to ${inviteTarget.name} for "${targetProject.title}"!`);
-      setInviteTarget(null);
-    } catch (err: any) {
-      setToastType('error');
-      setToastMessage(err.response?.data?.error || 'Could not send invitation.');
-    } finally {
-      setInvitingId(null);
-    }
-  };
 
   if (loading) {
     return (
@@ -264,9 +210,8 @@ export default function AIMatchPanel() {
                   {ownedProjects.length > 0 ? (
                     <button
                       type="button"
-                      onClick={() => handleOpenInviteModal(tm.user_id, name)}
-                      disabled={invitingId !== null}
-                      className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold disabled:opacity-50"
+                      onClick={() => setInviteTarget({ userId: tm.user_id, name })}
+                      className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold"
                     >
                       <UserPlus size={13} />
                       <span>Invite</span>
@@ -287,78 +232,20 @@ export default function AIMatchPanel() {
         })}
       </div>
 
-      {/* Project Selection Modal for Inviting */}
-      {inviteTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#081632]/60 backdrop-blur-xs">
-          <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/90 shadow-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
-                  <FolderKanban size={17} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-[#0B1F44] font-display">
-                    Invite to Project
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Choose which project to invite <strong>{inviteTarget.name}</strong> to join.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInviteTarget(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-[#0B1F44] hover:bg-slate-100 cursor-pointer"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#0B1F44] mb-1.5">
-                Select Your Project
-              </label>
-              <CustomSelect
-                value={selectedProjectId}
-                onChange={setSelectedProjectId}
-                placeholder="Select a project"
-                options={ownedProjects.map((p) => ({
-                  value: p.id,
-                  label: p.title,
-                }))}
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setInviteTarget(null)}
-                className="btn-secondary px-4 py-2 text-xs font-semibold"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmInvite}
-                disabled={invitingId !== null || !selectedProjectId}
-                className="btn-primary px-5 py-2 text-xs font-semibold disabled:opacity-50"
-              >
-                {invitingId ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus size={13} />
-                    <span>Send Invite</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <InviteProjectModal
+        target={inviteTarget}
+        ownedProjects={ownedProjects}
+        onClose={() => setInviteTarget(null)}
+        onTeamCreated={(projectId, teamId) =>
+          setOwnedProjects((prev) =>
+            prev.map((p) => (p.id === projectId ? { ...p, team: { id: teamId } } : p))
+          )
+        }
+        onResult={(type, msg) => {
+          setToastType(type);
+          setToastMessage(msg);
+        }}
+      />
     </div>
   );
 }
