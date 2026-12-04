@@ -3,8 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { findTeammatesApi, TeammateResult } from '@/lib/api/aiApi';
+import { useAuthStore } from '@/lib/authStore';
+import InviteProjectModal, {
+  fetchOwnedActiveProjects,
+  appendPendingInviteToProjects,
+  OwnedProject,
+} from './InviteProjectModal';
 import Toast from '../Toast';
-import { Award, UserPlus, Loader2, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Award, UserPlus, ArrowRight, ShieldCheck, MessageSquare } from 'lucide-react';
 
 function isSuperAdminUser(tm: TeammateResult): boolean {
   const spec = (tm.specialization || '').toLowerCase();
@@ -13,19 +19,27 @@ function isSuperAdminUser(tm: TeammateResult): boolean {
 }
 
 export default function AIMatchPanel() {
+  const { user } = useAuthStore();
   const [loading, setLoading] = useState(true);
   const [teammates, setTeammates] = useState<TeammateResult[]>([]);
+  const [ownedProjects, setOwnedProjects] = useState<OwnedProject[]>([]);
+  const [inviteTarget, setInviteTarget] = useState<{ userId: string; name: string } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
-  const [invitingId, setInvitingId] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadMatches() {
       try {
         setLoading(true);
-        const res = await findTeammatesApi();
-        const filtered = (res.suggestions || []).filter((tm) => !isSuperAdminUser(tm));
+        const [matchRes, mine] = await Promise.all([
+          findTeammatesApi(),
+          fetchOwnedActiveProjects(user?.id),
+        ]);
+        const filtered = (matchRes.suggestions || []).filter(
+          (tm) => !isSuperAdminUser(tm) && (!user?.id || tm.user_id !== user.id)
+        );
         setTeammates(filtered);
+        setOwnedProjects(mine);
       } catch (err) {
         console.error('Failed to load teammate suggestions:', err);
         setToastMessage('Failed to load real teammates. Please try again later.');
@@ -36,16 +50,7 @@ export default function AIMatchPanel() {
     }
 
     loadMatches();
-  }, []);
-
-  const handleInvite = async (userId: string, name: string) => {
-    setInvitingId(userId);
-    setTimeout(() => {
-      setToastType('success');
-      setToastMessage(`Invitation successfully sent to ${name}!`);
-      setInvitingId(null);
-    }, 900);
-  };
+  }, [user?.id]);
 
   if (loading) {
     return (
@@ -206,30 +211,50 @@ export default function AIMatchPanel() {
                     <span>Profile</span>
                     <ArrowRight size={13} />
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleInvite(tm.user_id, name)}
-                    disabled={invitingId !== null}
-                    className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold disabled:opacity-50"
-                  >
-                    {invitingId === tm.user_id ? (
-                      <>
-                        <Loader2 size={13} className="animate-spin" />
-                        <span>Inviting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus size={13} />
-                        <span>Invite</span>
-                      </>
-                    )}
-                  </button>
+                  {ownedProjects.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setInviteTarget({ userId: tm.user_id, name })}
+                      className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold"
+                    >
+                      <UserPlus size={13} />
+                      <span>Invite</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/messages?dm=${encodeURIComponent(tm.user_id)}&name=${encodeURIComponent(name)}`}
+                      className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold"
+                    >
+                      <MessageSquare size={13} />
+                      <span>Message</span>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
           );
         })}
       </div>
+
+      <InviteProjectModal
+        target={inviteTarget}
+        ownedProjects={ownedProjects}
+        onClose={() => setInviteTarget(null)}
+        onTeamCreated={(projectId, teamId) =>
+          setOwnedProjects((prev) =>
+            prev.map((p) => (p.id === projectId ? { ...p, team: { id: teamId } } : p))
+          )
+        }
+        onInviteSent={(projectId, invitedUserId) =>
+          setOwnedProjects((prev) =>
+            appendPendingInviteToProjects(prev, projectId, invitedUserId)
+          )
+        }
+        onResult={(type, msg) => {
+          setToastType(type);
+          setToastMessage(msg);
+        }}
+      />
     </div>
   );
 }

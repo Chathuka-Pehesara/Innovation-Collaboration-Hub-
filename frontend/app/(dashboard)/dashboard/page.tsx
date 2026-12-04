@@ -46,8 +46,10 @@ interface DashboardProject {
 
 function getJoinedMembers(project: DashboardProject): ProjectMemberUser[] {
   const teamMembers = project.team?.members?.map((m) => m.user).filter(Boolean) || [];
-  if (teamMembers.length > 0) return teamMembers;
-  return project.owner ? [project.owner] : [];
+  if (project.owner) {
+    return [project.owner, ...teamMembers.filter((m) => m.id !== project.owner!.id)];
+  }
+  return teamMembers;
 }
 
 const PROJECT_COVERS = [
@@ -164,7 +166,14 @@ export default function DashboardPage() {
   const firstName = user?.name?.split(' ')[0] || 'Innovator';
   const recentNotifications = notifications.slice(0, 2);
 
-  const quickCards = [
+  const quickCards: Array<{
+    title: string;
+    subtitle: string;
+    href: string;
+    icon: typeof Compass;
+    featured: boolean;
+    badge?: number;
+  }> = [
     {
       title: 'Explore Projects',
       subtitle: 'Discover exciting ideas',
@@ -173,19 +182,11 @@ export default function DashboardPage() {
       featured: false,
     },
     {
-      title: 'Find Students',
-      subtitle: 'Connect with peers',
-      href: '/students',
+      title: 'Team Matching',
+      subtitle: 'AI matches & student search',
+      href: '/match',
       icon: Users,
       featured: false,
-    },
-    {
-      title: 'Team Matching',
-      subtitle: 'Let AI find your team',
-      href: '/match',
-      icon: Sparkles,
-      featured: true,
-      badge: unreadCount > 0 ? unreadCount : undefined,
     },
     {
       title: 'Chat / Mentors',
@@ -262,8 +263,8 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        {/* Overlapping 5-Card Quick Navigation Row (Uniform White Style) */}
-        <section className="-mt-10 relative z-20 px-2 md:px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        {/* Overlapping 4-Card Quick Navigation Row (Uniform White Style) */}
+        <section className="-mt-10 relative z-20 px-2 md:px-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {quickCards.map((card) => {
             const Icon = card.icon;
             return (

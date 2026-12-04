@@ -2,6 +2,7 @@ import { Response, NextFunction } from 'express';
 import { TaskStatus, TeamRole, TeamInviteStatus, TeamInviteType } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
+import * as notificationService from '../services/notificationService';
 
 async function isTeamMember(teamId: string, userId: string): Promise<boolean> {
   const member = await prisma.teamMember.findUnique({
@@ -37,20 +38,28 @@ export const createTeam = async (req: AuthRequest, res: Response, next: NextFunc
     // Check if team already exists
     const existingTeam = await prisma.team.findUnique({ where: { projectId } });
     if (existingTeam) {
-        res.status(400).json({ error: 'Team already exists for this project' });
-        return;
+      res.status(200).json(existingTeam);
+      return;
     }
+
+    const project = await prisma.project.findUnique({ where: { id: projectId } });
+    if (!project) {
+      res.status(404).json({ error: 'Project not found' });
+      return;
+    }
+
+    const leadUserId = project.ownerId;
 
     const team = await prisma.team.create({
       data: { projectId }
     });
 
-    // Make the creator the LEAD
+    // Always make the project owner the LEAD
     await prisma.teamMember.create({
-      data: { teamId: team.id, userId, role: TeamRole.LEAD }
+      data: { teamId: team.id, userId: leadUserId, role: TeamRole.LEAD }
     });
 
-    await logActivity(team.id, 'Team Created', userId);
+    await logActivity(team.id, 'Team Created', leadUserId);
 
     res.status(201).json(team);
   } catch (error) {
@@ -91,11 +100,62 @@ export const sendInvite = async (req: AuthRequest, res: Response, next: NextFunc
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
       return;
     }
-    if (!(await isTeamLead(req.params.id, actorId)) && req.user?.role !== 'admin') {
-      res.status(403).json({ error: 'Forbidden: Only team lead can send invites' });
+
+    const team = await prisma.team.findUnique({
+      where: { id: req.params.id },
+      include: { project: true }
+    });
+    if (!team) {
+      res.status(404).json({ error: 'Team not found' });
       return;
     }
-    
+
+    const isOwner = team.project.ownerId === actorId;
+    if (!isOwner && !(await isTeamLead(req.params.id, actorId)) && req.user?.role !== 'admin') {
+      res.status(403).json({ error: 'Forbidden: Only project owner or team lead can send invites' });
+      return;
+    }
+
+    const existingMember = await prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: req.params.id, userId } }
+    });
+    if (existingMember) {
+      res.status(400).json({ error: 'User is already a member of this team' });
+      return;
+    }
+
+    const existingInvite = await prisma.teamInvite.findUnique({
+      where: { teamId_userId: { teamId: req.params.id, userId } }
+    });
+
+    if (existingInvite) {
+      if (existingInvite.status === TeamInviteStatus.PENDING) {
+        res.status(400).json({ error: 'An invitation is already pending for this user on this project' });
+        return;
+      }
+      if (existingInvite.status === TeamInviteStatus.ACCEPTED) {
+        res.status(400).json({ error: 'User has already joined this project' });
+        return;
+      }
+      // If previously DECLINED, allow re-inviting by resetting status to PENDING
+      const reInvited = await prisma.teamInvite.update({
+        where: { id: existingInvite.id },
+        data: { status: TeamInviteStatus.PENDING, type: TeamInviteType.INVITE }
+      });
+      await logActivity(req.params.id, `Re-invited ${userId} to join the team`, actorId);
+      notificationService
+        .createNotification(
+          userId,
+          'TEAM_INVITE',
+          `Project Invitation: ${team.project.title}`,
+          `You have been invited to join ${team.project.title}.`,
+          team.project.id
+        )
+        .catch(() => {});
+      res.status(200).json(reInvited);
+      return;
+    }
+
     const invite = await prisma.teamInvite.create({
       data: {
         teamId: req.params.id,
@@ -106,6 +166,15 @@ export const sendInvite = async (req: AuthRequest, res: Response, next: NextFunc
     });
 
     await logActivity(req.params.id, `Invited ${userId} to join the team`, actorId);
+    notificationService
+      .createNotification(
+        userId,
+        'TEAM_INVITE',
+        `Project Invitation: ${team.project.title}`,
+        `You have been invited to join ${team.project.title}.`,
+        team.project.id
+      )
+      .catch(() => {});
     res.status(201).json(invite);
   } catch (error: any) {
     if (error.code === 'P2002') {
@@ -123,6 +192,26 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
       res.status(401).json({ error: 'Unauthorized: User not authenticated' });
       return;
     }
+
+    const team = await prisma.team.findUnique({
+      where: { id: req.params.id },
+      include: { project: true }
+    });
+    if (!team) {
+      res.status(404).json({ error: 'Team not found' });
+      return;
+    }
+    if (team.project.ownerId === actorId) {
+      res.status(400).json({ error: 'Project owner is already the team lead' });
+      return;
+    }
+
+    // Ensure the project owner is recorded as LEAD
+    await prisma.teamMember.upsert({
+      where: { teamId_userId: { teamId: team.id, userId: team.project.ownerId } },
+      update: {},
+      create: { teamId: team.id, userId: team.project.ownerId, role: TeamRole.LEAD }
+    });
     
     const existing = await prisma.teamInvite.findUnique({
       where: {
@@ -143,6 +232,15 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
           data: { status: TeamInviteStatus.PENDING, type: TeamInviteType.APPLICATION }
         });
         await logActivity(req.params.id, `${actorId} requested to join the team again`, actorId);
+        notificationService
+          .createNotification(
+            team.project.ownerId,
+            'TEAM_INVITE',
+            `New Join Request for ${team.project.title}`,
+            `A user requested to join your project team.`,
+            team.project.id
+          )
+          .catch(() => {});
         res.status(200).json(updated);
         return;
       }
@@ -158,12 +256,59 @@ export const applyToTeam = async (req: AuthRequest, res: Response, next: NextFun
     });
 
     await logActivity(req.params.id, `${actorId} requested to join the team`, actorId);
+    notificationService
+      .createNotification(
+        team.project.ownerId,
+        'TEAM_INVITE',
+        `New Join Request for ${team.project.title}`,
+        `A user requested to join your project team.`,
+        team.project.id
+      )
+      .catch(() => {});
     res.status(201).json(application);
   } catch (error: any) {
     if (error.code === 'P2002') {
         res.status(400).json({ error: 'Application already exists' });
         return;
     }
+    next(error);
+  }
+};
+
+// Get all invitations received by the current user
+export const getMyInvites = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ error: 'Unauthorized: User not authenticated' });
+      return;
+    }
+
+    const invites = await prisma.teamInvite.findMany({
+      where: {
+        userId,
+        type: TeamInviteType.INVITE,
+      },
+      include: {
+        team: {
+          include: {
+            project: {
+              include: {
+                category: { select: { id: true, name: true } },
+                owner: { select: { id: true, name: true, avatarUrl: true } },
+              },
+            },
+            members: {
+              select: { userId: true },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.json(invites);
+  } catch (error) {
     next(error);
   }
 };

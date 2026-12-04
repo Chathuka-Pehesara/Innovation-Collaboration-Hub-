@@ -7,8 +7,15 @@
 
 'use client';
 
-import StudentSearchPage from '@/components/profile/StudentSearchPage';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function StudentsPage() {
-  return <StudentSearchPage />;
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace('/match?tab=directory');
+  }, [router]);
+
+  return null;
 }

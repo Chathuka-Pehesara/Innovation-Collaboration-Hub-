@@ -9,6 +9,9 @@ interface MessageBubbleProps {
 export default function MessageBubble({ message, isOwn }: MessageBubbleProps) {
   const isAttachment = !!message.fileUrl;
   const isImage = isAttachment && message.fileType?.startsWith('image/');
+  const senderLabel = isOwn
+    ? 'You'
+    : ((message as any).sender?.name || 'Teammate');
   
   // A message is read by someone else if there is a receipt that does not belong to the sender
   const isRead = message.receipts && message.receipts.some(r => r.userId !== message.senderId);
@@ -21,14 +24,14 @@ export default function MessageBubble({ message, isOwn }: MessageBubbleProps) {
 
   return (
     <div className={`flex w-full flex-col ${isOwn ? 'items-end' : 'items-start'}`}>
-      <span className="text-2xs text-slate-400 mb-1 px-1 dark:text-slate-500">
-        {isOwn ? 'You' : message.senderId}
+      <span className="text-[11px] font-semibold text-slate-400 mb-1 px-1">
+        {senderLabel}
       </span>
 
-      <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm transition-all duration-200 border ${
+      <div className={`max-w-[72%] rounded-2xl px-4 py-2.5 shadow-2xs transition-all duration-200 border ${
         isOwn 
-          ? 'bg-indigo-600/10 border-indigo-600/20 text-textPrimary dark:bg-indigo-600 dark:text-white dark:border-transparent rounded-tr-none' 
-          : 'bg-slate-100 border-transparent text-slate-800 dark:bg-slate-800 dark:border-transparent dark:text-slate-150 rounded-tl-none'
+          ? 'bg-[#0B1F44] border-[#0B1F44] text-white rounded-tr-xs' 
+          : 'bg-[#F8FAFC] border-slate-200/80 text-[#0B1F44] rounded-tl-xs'
       }`}>
         {/* Render Text message */}
         {message.content && <p className="text-sm leading-relaxed break-words">{message.content}</p>}

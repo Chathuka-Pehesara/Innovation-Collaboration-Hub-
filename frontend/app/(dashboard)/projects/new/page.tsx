@@ -20,6 +20,7 @@ export default function NewProjectPage() {
       const { data: project } = await api.post('/projects', {
         title: formData.title,
         description: formData.description,
+        status: formData.status,
         imageUrl: formData.imageUrl || undefined,
         categoryId: formData.categoryId,
         teamSize: formData.teamSize

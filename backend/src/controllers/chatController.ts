@@ -6,6 +6,20 @@ const getUserId = (req: AuthRequest): string | undefined => {
   return req.user?.userId;
 };
 
+// GET /chats/conversations
+export const getConversations = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized: Authentication required' });
+    }
+    const conversations = await chatService.getUserConversations(userId);
+    res.json(conversations);
+  } catch (error) {
+    next(error);
+  }
+};
+
 // GET /chats/team/:teamId/messages
 export const getTeamMessages = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {

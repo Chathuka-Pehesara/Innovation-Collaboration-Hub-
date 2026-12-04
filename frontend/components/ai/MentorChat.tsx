@@ -146,8 +146,14 @@ export default function MentorChat({ projectContext }: MentorChatProps) {
 
   const ActiveIcon = activeMentor.Icon;
 
+  const isMessagesPage = pathname === '/messages';
+
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div
+      className={`fixed right-6 z-50 flex flex-col items-end transition-all ${
+        isMessagesPage && !isOpen ? 'bottom-24' : 'bottom-6'
+      }`}
+    >
       <AnimatePresence>
         {isOpen && (
           <motion.div

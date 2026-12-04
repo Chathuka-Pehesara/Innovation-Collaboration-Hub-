@@ -8,6 +8,7 @@ import {
   Crown,
   Trophy,
   Award,
+  Medal,
   Zap,
   ArrowRight,
   Users,
@@ -133,21 +134,48 @@ export default function LeaderboardPage() {
         </div>
       ) : (
         <>
-          {/* Top 3 Podium Cards */}
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Top 3 Podium Cards (2nd - 1st - 3rd on desktop) */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-5 md:items-end pt-2">
             {topThree.map((student, idx) => {
               const isFirst = idx === 0;
+              const isSecond = idx === 1;
               const isCurrentUser = user?.id === student.id;
+
+              const orderClass = isFirst
+                ? 'md:order-2 md:-translate-y-2.5'
+                : isSecond
+                ? 'md:order-1'
+                : 'md:order-3';
+
+              const cardSurface = isFirst
+                ? 'bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] !text-white shadow-xl hover:shadow-2xl border-2 border-amber-400/80 ring-4 ring-amber-400/15'
+                : isSecond
+                ? 'bg-gradient-to-b from-slate-50 to-white border-2 border-slate-300 shadow-sm hover:shadow-md hover:border-slate-400 ring-4 ring-slate-200/50'
+                : 'bg-gradient-to-b from-amber-50/45 to-white border-2 border-amber-500/50 shadow-sm hover:shadow-md hover:border-amber-500/80 ring-4 ring-amber-100/70';
+
+              const rankLabel = isFirst
+                ? '1st Place'
+                : isSecond
+                ? '2nd Place'
+                : '3rd Place';
+
+              const rankBadgeClass = isFirst
+                ? 'bg-amber-400/20 text-amber-200 border border-amber-300/35'
+                : isSecond
+                ? 'bg-slate-200/80 text-slate-700 border border-slate-300'
+                : 'bg-amber-100/90 text-amber-800 border border-amber-200';
+
+              const avatarRingClass = isFirst
+                ? 'border-amber-300 ring-4 ring-amber-400/20'
+                : isSecond
+                ? 'border-slate-300 ring-4 ring-slate-200/70'
+                : 'border-amber-400/70 ring-4 ring-amber-100';
 
               return (
                 <Link
                   key={student.id}
                   href={`/profile/${student.id}`}
-                  className={`group relative rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between gap-5 overflow-hidden ${
-                    isFirst
-                      ? 'bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#1D4ED8] !text-white shadow-lg hover:shadow-xl'
-                      : 'bg-white border border-slate-200/80 shadow-xs hover:shadow-md hover:border-[#2563EB]/40'
-                  }`}
+                  className={`group relative rounded-3xl overflow-hidden transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between ${orderClass} ${cardSurface}`}
                 >
                   {isFirst && (
                     <img
@@ -158,23 +186,46 @@ export default function LeaderboardPage() {
                     />
                   )}
 
-                  <div className="relative z-10 flex items-start justify-between gap-3">
+                  <div className={`relative z-10 p-6 ${isFirst ? 'md:py-7' : ''} flex flex-col justify-between gap-5 flex-1`}>
+                    {/* Place Pill + Rank Icon */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide ${rankBadgeClass}`}
+                      >
+                        {isFirst ? <Crown size={12} /> : <Medal size={12} />}
+                        <span>{rankLabel}</span>
+                      </span>
+
+                      <span
+                        className={`text-xs font-extrabold ${
+                          isFirst
+                            ? 'text-amber-300'
+                            : isSecond
+                            ? 'text-slate-500'
+                            : 'text-amber-700'
+                        }`}
+                      >
+                        #{idx + 1}
+                      </span>
+                    </div>
+
+                    {/* User Identity */}
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="relative shrink-0">
                         {student.avatarUrl ? (
                           <img
                             src={student.avatarUrl}
                             alt={student.name}
-                            className={`w-14 h-14 rounded-full object-cover border-2 ${
-                              isFirst ? 'border-amber-300' : 'border-[#2563EB]/30'
-                            }`}
+                            className={`w-14 h-14 rounded-full object-cover border-2 ${avatarRingClass}`}
                           />
                         ) : (
                           <div
-                            className={`w-14 h-14 rounded-full flex items-center justify-center font-extrabold text-lg border-2 ${
+                            className={`w-14 h-14 rounded-full flex items-center justify-center font-extrabold text-lg border-2 ${avatarRingClass} ${
                               isFirst
-                                ? 'bg-white/15 border-amber-300 text-white'
-                                : 'bg-[#0B1F44] border-slate-200 text-white'
+                                ? 'bg-white/15 text-white'
+                                : isSecond
+                                ? 'bg-slate-700 text-white'
+                                : 'bg-[#0B1F44] text-white'
                             }`}
                           >
                             {student.name.charAt(0).toUpperCase()}
@@ -184,7 +235,9 @@ export default function LeaderboardPage() {
                           className={`absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold inline-flex items-center gap-0.5 border-2 ${
                             isFirst
                               ? 'bg-amber-400 text-[#081632] border-[#0F295C]'
-                              : 'bg-[#0B1F44] text-white border-white'
+                              : isSecond
+                              ? 'bg-slate-700 text-white border-white'
+                              : 'bg-amber-700 text-white border-white'
                           }`}
                         >
                           <Award size={10} />
@@ -218,47 +271,44 @@ export default function LeaderboardPage() {
                       </div>
                     </div>
 
+                    {/* Points Footer */}
                     <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0 ${
-                        idx === 0
-                          ? 'bg-amber-400/20 text-amber-300 border border-amber-300/30'
-                          : idx === 1
-                          ? 'bg-slate-100 text-slate-600'
-                          : 'bg-amber-50 text-amber-700'
+                      className={`pt-4 border-t flex items-center justify-between ${
+                        isFirst ? 'border-white/15' : 'border-slate-200/70'
                       }`}
                     >
-                      {idx === 0 ? <Crown size={16} /> : `#${idx + 1}`}
-                    </div>
-                  </div>
+                      <div className="flex items-center gap-2">
+                        <Zap
+                          size={15}
+                          className={
+                            isFirst
+                              ? 'text-amber-300'
+                              : isSecond
+                              ? 'text-slate-600'
+                              : 'text-amber-600'
+                          }
+                        />
+                        <span
+                          className={`text-lg font-extrabold leading-none ${
+                            isFirst ? '!text-white' : 'text-[#0B1F44]'
+                          }`}
+                        >
+                          {(student.xp || 0).toLocaleString()} pts
+                        </span>
+                      </div>
 
-                  <div
-                    className={`relative z-10 pt-4 border-t flex items-center justify-between ${
-                      isFirst ? 'border-white/15' : 'border-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Zap
-                        size={15}
-                        className={isFirst ? 'text-amber-300' : 'text-[#2563EB]'}
-                      />
                       <span
-                        className={`text-lg font-extrabold leading-none ${
-                          isFirst ? '!text-white' : 'text-[#0B1F44]'
+                        className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                          isFirst
+                            ? 'bg-white/15 text-white group-hover:bg-white group-hover:text-[#0B1F44]'
+                            : isSecond
+                            ? 'bg-slate-100 text-slate-700 group-hover:bg-[#0B1F44] group-hover:text-white'
+                            : 'bg-amber-50 text-amber-700 group-hover:bg-[#0B1F44] group-hover:text-white'
                         }`}
                       >
-                        {(student.xp || 0).toLocaleString()} pts
+                        <ArrowRight size={14} />
                       </span>
                     </div>
-
-                    <span
-                      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                        isFirst
-                          ? 'bg-white/15 text-white group-hover:bg-white group-hover:text-[#0B1F44]'
-                          : 'bg-[#EFF6FF] text-[#2563EB] group-hover:bg-[#0B1F44] group-hover:text-white'
-                      }`}
-                    >
-                      <ArrowRight size={14} />
-                    </span>
                   </div>
                 </Link>
               );
@@ -289,13 +339,13 @@ export default function LeaderboardPage() {
                   >
                     <div className="flex items-center gap-4 min-w-0">
                       <span
-                        className={`w-7 text-center text-xs font-extrabold shrink-0 ${
+                        className={`w-8 h-7 rounded-full inline-flex items-center justify-center text-xs font-extrabold shrink-0 ${
                           idx === 0
-                            ? 'text-amber-500'
+                            ? 'bg-amber-100 text-amber-800 border border-amber-200'
                             : idx === 1
-                            ? 'text-slate-500'
+                            ? 'bg-slate-200/80 text-slate-700 border border-slate-300'
                             : idx === 2
-                            ? 'text-amber-700'
+                            ? 'bg-orange-100/90 text-orange-800 border border-orange-200'
                             : 'text-slate-400'
                         }`}
                       >

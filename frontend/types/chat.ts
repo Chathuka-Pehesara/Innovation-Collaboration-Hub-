@@ -7,6 +7,7 @@ export interface Message {
   fileName: string | null;
   fileType: string | null;
   createdAt: string; // ISO String from backend
+  sender?: { id: string; name?: string } | null;
   receipts?: MessageReceipt[];
 }
 

@@ -7,14 +7,21 @@
 
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { searchStudents, Student } from '@/lib/api/profileApi';
+import { useAuthStore } from '@/lib/authStore';
+import InviteProjectModal, {
+  fetchOwnedActiveProjects,
+  appendPendingInviteToProjects,
+  OwnedProject,
+} from '@/components/ai/InviteProjectModal';
+import Toast from '@/components/Toast';
 import LoadingSkeleton from '@/components/LoadingSkeleton';
 import EmptyState from '@/components/EmptyState';
 import CustomSelect from '@/components/ui/CustomSelect';
-import { Search, ArrowRight, Users } from 'lucide-react';
+import { Search, ArrowRight, Users, UserPlus, MessageSquare } from 'lucide-react';
 
 const SKILL_OPTIONS = [
   { value: '', label: 'All Skills' },
@@ -31,27 +38,31 @@ const SKILL_OPTIONS = [
   { value: 'Machine Learning', label: 'Machine Learning' },
 ];
 
-export default function StudentSearchPage() {
+interface StudentSearchPageProps {
+  embedded?: boolean;
+}
+
+export default function StudentSearchPage({ embedded = false }: StudentSearchPageProps) {
+  const { user } = useAuthStore();
   const [query, setQuery] = useState('');
   const [skillFilter, setSkillFilter] = useState('');
   const [students, setStudents] = useState<Student[]>([]);
+  const [ownedProjects, setOwnedProjects] = useState<OwnedProject[]>([]);
+  const [inviteTarget, setInviteTarget] = useState<{ userId: string; name: string } | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'success' | 'error'>('success');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 0, total: 0 });
 
   const handleSearch = useCallback(async (page = 1) => {
-    if (!query.trim() && !skillFilter.trim()) {
-      setStudents([]);
-      setError(null);
-      return;
-    }
-
     setIsLoading(true);
     setError(null);
 
     try {
       const result = await searchStudents(query, skillFilter, page, 12);
       const filteredStudents = (result.students || []).filter((s) => {
+        if (user?.id && s.id === user.id) return false;
         const name = (s.name || '').toLowerCase();
         const spec = (s.specialization || '').toLowerCase();
         return (
@@ -68,7 +79,15 @@ export default function StudentSearchPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [query, skillFilter]);
+  }, [query, skillFilter, user?.id]);
+
+  useEffect(() => {
+    handleSearch(1);
+  }, []);
+
+  useEffect(() => {
+    fetchOwnedActiveProjects(user?.id).then(setOwnedProjects);
+  }, [user?.id]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -78,15 +97,19 @@ export default function StudentSearchPage() {
 
   return (
     <div className="space-y-6 fade-in-up">
-      {/* Header and Title */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold text-[#0B1F44] tracking-tight font-display">
-          Find Students
-        </h1>
-        <p className="text-slate-500 text-sm">
-          Search for students by name or skill to find collaboration partners
-        </p>
-      </div>
+      {toastMsg && (
+        <Toast message={toastMsg} type={toastType} onClose={() => setToastMsg(null)} />
+      )}
+      {!embedded && (
+        <div className="flex flex-col gap-1">
+          <h1 className="text-3xl font-extrabold text-[#0B1F44] tracking-tight font-display">
+            Find Students
+          </h1>
+          <p className="text-slate-500 text-sm">
+            Search for students by name or skill to find collaboration partners
+          </p>
+        </div>
+      )}
 
       {/* Search Filter Section */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm">
@@ -126,7 +149,7 @@ export default function StudentSearchPage() {
             <button
               type="button"
               onClick={() => handleSearch(1)}
-              disabled={isLoading || (!query.trim() && !skillFilter.trim())}
+              disabled={isLoading}
               className="btn-primary w-full py-3 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
             >
               <Search size={15} />
@@ -141,18 +164,20 @@ export default function StudentSearchPage() {
 
       {isLoading && <LoadingSkeleton />}
 
-      {!isLoading && students.length === 0 && (query || skillFilter) && (
+      {!isLoading && students.filter((s) => !user?.id || s.id !== user.id).length === 0 && (
         <EmptyState message="No students found. Try different search criteria." />
       )}
 
-      {!isLoading && students.length > 0 && (
+      {!isLoading && students.filter((s) => !user?.id || s.id !== user.id).length > 0 && (() => {
+        const visibleStudents = students.filter((s) => !user?.id || s.id !== user.id);
+        return (
         <div className="space-y-4">
           <div className="text-slate-500 text-sm font-medium">
-            Found <strong className="text-[#0B1F44]">{pagination.total}</strong> student{pagination.total !== 1 ? 's' : ''}
+            Found <strong className="text-[#0B1F44]">{visibleStudents.length}</strong> student{visibleStudents.length !== 1 ? 's' : ''}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {students.map((student) => (
+            {visibleStudents.map((student) => (
               <div
                 key={student.id}
                 className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between"
@@ -236,14 +261,34 @@ export default function StudentSearchPage() {
                   </div>
                 </div>
 
-                <div className="p-5 pt-0">
+                <div className="p-5 pt-0 flex items-center gap-2.5">
                   <Link
                     href={`/profile/${student.id}`}
-                    className="btn-primary w-full py-2.5 text-xs font-semibold"
+                    className="btn-secondary flex-1 py-2.5 px-3 text-xs font-semibold"
                   >
-                    <span>View Profile</span>
-                    <ArrowRight size={14} />
+                    <span>Profile</span>
+                    <ArrowRight size={13} />
                   </Link>
+                  {student.id !== user?.id && (
+                    ownedProjects.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setInviteTarget({ userId: student.id, name: student.name })}
+                        className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold"
+                      >
+                        <UserPlus size={13} />
+                        <span>Invite</span>
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/messages?dm=${encodeURIComponent(student.id)}&name=${encodeURIComponent(student.name)}`}
+                        className="btn-primary flex-1 py-2.5 px-3 text-xs font-semibold"
+                      >
+                        <MessageSquare size={13} />
+                        <span>Message</span>
+                      </Link>
+                    )
+                  )}
                 </div>
               </div>
             ))}
@@ -288,19 +333,27 @@ export default function StudentSearchPage() {
             </div>
           )}
         </div>
-      )}
-
-      {!isLoading && students.length === 0 && !query && !skillFilter && (
-        <div className="text-center py-14 bg-white border border-slate-200/80 rounded-3xl shadow-2xs space-y-2.5">
-          <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center mx-auto">
-            <Users size={20} />
-          </div>
-          <p className="text-[#0B1F44] text-sm font-semibold">Search for collaborators</p>
-          <p className="text-slate-500 text-xs">
-            Enter a student name or pick a skill filter above to find partners.
-          </p>
-        </div>
-      )}
+        );
+      })()}
+      <InviteProjectModal
+        target={inviteTarget}
+        ownedProjects={ownedProjects}
+        onClose={() => setInviteTarget(null)}
+        onTeamCreated={(projectId, teamId) =>
+          setOwnedProjects((prev) =>
+            prev.map((p) => (p.id === projectId ? { ...p, team: { id: teamId } } : p))
+          )
+        }
+        onInviteSent={(projectId, invitedUserId) =>
+          setOwnedProjects((prev) =>
+            appendPendingInviteToProjects(prev, projectId, invitedUserId)
+          )
+        }
+        onResult={(type, msg) => {
+          setToastType(type);
+          setToastMsg(msg);
+        }}
+      />
     </div>
   );
 }

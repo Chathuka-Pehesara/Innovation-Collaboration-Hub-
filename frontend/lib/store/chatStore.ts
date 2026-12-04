@@ -42,35 +42,24 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       const cachedChats = localStorage.getItem(`chats_${userId}`);
       const cached: Chat[] = cachedChats ? JSON.parse(cachedChats) : [];
-      // Drop legacy mock 'team_123' if it was cached previously
-      const dmAndSaved = cached.filter((c) => c.id !== 'team_123');
+      // Keep only unsaved local DM threads (e.g. opened via ?dm= before first message)
+      const localUnsavedDMs = [...get().conversations, ...cached].filter(
+        (c) => c.id.startsWith('dm_') && c.id !== 'team_123'
+      );
 
-      let projectTeams: Chat[] = [];
+      let serverChats: Chat[] = [];
       try {
-        const { data } = await api.get('/projects', { params: { page: 1, limit: 50 } });
-        const list = Array.isArray(data?.data) ? data.data : [];
-        projectTeams = list
-          .filter((p: any) => {
-            if (!p.team?.id) return false;
-            if (p.ownerId === userId) return true;
-            return Array.isArray(p.team.members) && p.team.members.some((m: any) => m.user?.id === userId || m.userId === userId);
-          })
-          .map((p: any) => ({
-            id: p.team.id,
-            name: p.title,
-            isGroup: true,
-            teamId: p.team.id,
-            createdAt: p.createdAt || new Date().toISOString(),
-            updatedAt: p.updatedAt || new Date().toISOString(),
-            unreadCount: 0,
-          }));
+        const { data } = await api.get('/chats/conversations');
+        if (Array.isArray(data)) {
+          serverChats = data;
+        }
       } catch (err) {
-        console.error('Failed to load project team chats:', err);
+        console.error('Failed to load conversations from server:', err);
       }
 
       const mergedMap = new Map<string, Chat>();
-      for (const c of projectTeams) mergedMap.set(c.id, c);
-      for (const c of dmAndSaved) {
+      for (const c of serverChats) mergedMap.set(c.id, c);
+      for (const c of localUnsavedDMs) {
         if (!mergedMap.has(c.id)) mergedMap.set(c.id, c);
       }
 
@@ -184,6 +173,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
     } catch (error) {
       console.error('Error sending message:', error);
+      throw error;
     }
   },
 
@@ -203,8 +193,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   receiveMessage: (message) => {
     const activeChatId = get().activeChatId;
-    const isForActiveChat = activeChatId === message.chatId || 
-                           (activeChatId?.startsWith('dm_') && message.chatId === activeChatId);
+    const dmConvId = message.senderId ? `dm_${message.senderId}` : null;
+    const isForActiveChat =
+      activeChatId === message.chatId ||
+      (dmConvId !== null && activeChatId === dmConvId);
 
     if (isForActiveChat) {
       set((state) => {
@@ -214,30 +206,35 @@ export const useChatStore = create<ChatState>((set, get) => ({
       });
     } else {
       set((state) => {
-        let chatExists = state.conversations.some(c => c.id === message.chatId);
+        const targetId = state.conversations.some(c => c.id === message.chatId)
+          ? message.chatId
+          : (dmConvId || message.chatId);
+        const chatExists = state.conversations.some(c => c.id === targetId);
         let nextConversations = [...state.conversations];
-        
+
         if (!chatExists) {
-          const isDM = !message.chatId.startsWith('team_') && message.senderId !== 'user_123';
+          const isDM = targetId.startsWith('dm_');
           nextConversations.push({
-            id: message.chatId,
-            name: isDM ? message.senderId : 'Team Chat',
+            id: targetId,
+            name: isDM ? (message.sender?.name || 'Direct Message') : 'Team Chat',
             isGroup: !isDM,
-            teamId: isDM ? null : message.chatId,
+            teamId: isDM ? null : targetId,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
             unreadCount: 1
           });
         } else {
-          nextConversations = state.conversations.map(c => 
-            c.id === message.chatId 
-              ? { ...c, unreadCount: (c.unreadCount || 0) + 1 } 
+          nextConversations = state.conversations.map(c =>
+            c.id === targetId
+              ? { ...c, unreadCount: (c.unreadCount || 0) + 1 }
               : c
           );
         }
 
-        const userId = localStorage.getItem('userId') || 'user_123';
-        localStorage.setItem(`chats_${userId}`, JSON.stringify(nextConversations));
+        const userId = localStorage.getItem('userId');
+        if (userId) {
+          localStorage.setItem(`chats_${userId}`, JSON.stringify(nextConversations));
+        }
 
         return { conversations: nextConversations };
       });

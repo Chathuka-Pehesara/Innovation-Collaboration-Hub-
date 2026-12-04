@@ -41,13 +41,19 @@ export const ensureTeamAndMembership = async (teamId: string, userId: string): P
   });
 
   if (!isMember) {
-    await prisma.teamMember.create({
-      data: {
-        teamId,
-        userId,
-        role: TeamRole.MEMBER
-      }
+    const existingTeam = await prisma.team.findUnique({
+      where: { id: teamId },
+      include: { project: true }
     });
+    if (existingTeam?.project?.ownerId === userId) {
+      await prisma.teamMember.create({
+        data: {
+          teamId,
+          userId,
+          role: TeamRole.LEAD
+        }
+      });
+    }
   }
 };
 
@@ -140,7 +146,8 @@ export const getTeamMessages = async (teamId: string, userId: string, limit: num
     cursor: before ? { id: before } : undefined,
     orderBy: { createdAt: 'desc' },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -162,7 +169,8 @@ export const sendTeamMessage = async (teamId: string, userId: string, content: s
       content
     },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -213,7 +221,8 @@ export const getDMMessages = async (activeUserId: string, targetUserId: string, 
     cursor: before ? { id: before } : undefined,
     orderBy: { createdAt: 'desc' },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -231,7 +240,8 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
       content
     },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
@@ -243,10 +253,11 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
     }
   }).catch(() => {});
 
-  // Broadcast to socket room
+  // Broadcast to socket room and recipient's personal room
   const io = getIo();
   if (io) {
     io.to(chatId).emit('message:new', message);
+    io.to(targetUserId).emit('message:new', message);
   }
 
   // Trigger notification for the recipient
@@ -259,6 +270,72 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
   );
 
   return message;
+};
+
+// GET /chats/conversations
+export const getUserConversations = async (userId: string) => {
+  const teams = await prisma.team.findMany({
+    where: {
+      OR: [
+        { project: { ownerId: userId } },
+        { members: { some: { userId } } }
+      ]
+    },
+    include: {
+      project: { select: { id: true, title: true } },
+      chat: { select: { id: true, updatedAt: true } }
+    },
+    orderBy: { createdAt: 'desc' }
+  });
+
+  const teamConversations = teams.map((t) => ({
+    id: t.id,
+    name: t.project?.title || 'Team Channel',
+    isGroup: true,
+    teamId: t.id,
+    createdAt: t.createdAt,
+    updatedAt: t.chat?.updatedAt || t.createdAt,
+    unreadCount: 0
+  }));
+
+  const dmChats = await prisma.chat.findMany({
+    where: {
+      isGroup: false,
+      participants: { some: { userId } },
+      messages: { some: {} }
+    },
+    include: {
+      participants: {
+        include: {
+          user: { select: { id: true, name: true } }
+        }
+      },
+      messages: {
+        take: 1,
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true }
+      }
+    },
+    orderBy: { updatedAt: 'desc' }
+  });
+
+  const dmConversations = dmChats
+    .map((dm) => {
+      const other = dm.participants.find((p) => p.userId !== userId);
+      if (!other) return null;
+      return {
+        id: `dm_${other.userId}`,
+        name: other.user?.name || 'Direct Message',
+        isGroup: false,
+        teamId: null,
+        createdAt: dm.createdAt,
+        updatedAt: dm.messages[0]?.createdAt || dm.updatedAt,
+        unreadCount: 0
+      };
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
+
+  return [...teamConversations, ...dmConversations];
 };
 
 // POST /chats/:chatId/files
@@ -288,7 +365,8 @@ export const saveChatFile = async (
       fileType
     },
     include: {
-      receipts: true
+      receipts: true,
+      sender: { select: { id: true, name: true } }
     }
   });
 
