@@ -1,0 +1,41 @@
+import { BadgeTier } from '@prisma/client';
+import prisma from '../lib/prisma';
+
+const BADGE_TIERS: Array<{ tier: BadgeTier; threshold: number; icon: string }> = [
+  { tier: BadgeTier.PLATINUM, threshold: 100, icon: 'Award' },
+  { tier: BadgeTier.GOLD, threshold: 75, icon: 'Star' },
+  { tier: BadgeTier.SILVER, threshold: 50, icon: 'Shield' },
+  { tier: BadgeTier.BRONZE, threshold: 25, icon: 'Medal' },
+];
+
+export async function awardSkillBadges(userId: string, skillName: string, newScore: number) {
+  const earned = [];
+  for (const t of BADGE_TIERS) {
+    if (newScore >= t.threshold) {
+      const badgeName = `${skillName} ${t.tier}`;
+      let badge = await prisma.badge.findUnique({ where: { name: badgeName } });
+      if (!badge) {
+        badge = await prisma.badge.create({
+          data: {
+            name: badgeName,
+            tier: t.tier,
+            description: `Achieved ${t.tier} level in ${skillName}`,
+            icon: t.icon,
+          },
+        });
+      }
+
+      const existingUserBadge = await prisma.userBadge.findUnique({
+        where: { userId_badgeId: { userId, badgeId: badge.id } },
+      });
+
+      if (!existingUserBadge) {
+        await prisma.userBadge.create({
+          data: { userId, badgeId: badge.id },
+        });
+        earned.push(badge);
+      }
+    }
+  }
+  return earned;
+}

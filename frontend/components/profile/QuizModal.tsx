@@ -30,7 +30,12 @@ export default function QuizModal({ skillName, onClose, onSuccess }: QuizModalPr
   const [loading, setLoading] = useState(true);
   const [evaluating, setEvaluating] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-  const [quizResult, setQuizResult] = useState<{ passed: boolean; score: number; total: number } | null>(null);
+  const [quizResult, setQuizResult] = useState<{
+    passed: boolean;
+    score: number;
+    total: number;
+    xpEarned?: number;
+  } | null>(null);
 
   useEffect(() => {
     loadQuiz();
@@ -49,8 +54,11 @@ export default function QuizModal({ skillName, onClose, onSuccess }: QuizModalPr
       } else {
         setToast({ message: 'No questions generated', type: 'error' });
       }
-    } catch {
-      setToast({ message: 'Failed to generate assessment', type: 'error' });
+    } catch (err: any) {
+      setToast({
+        message: err?.response?.data?.error || 'Failed to generate assessment',
+        type: 'error',
+      });
     } finally {
       setLoading(false);
     }
@@ -86,7 +94,7 @@ export default function QuizModal({ skillName, onClose, onSuccess }: QuizModalPr
       setQuizResult(result);
 
       if (result.passed) {
-        setTimeout(() => onSuccess(result.skill, result.score), 2200);
+        setTimeout(() => onSuccess(result.skill, result.xpEarned ?? 10), 2200);
       }
     } catch {
       setToast({ message: 'Failed to evaluate assessment', type: 'error' });
@@ -179,7 +187,7 @@ export default function QuizModal({ skillName, onClose, onSuccess }: QuizModalPr
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0B1F44] text-amber-300 font-bold text-sm shadow-md"
                 >
                   <CoHubXpIcon size={18} />
-                  <span>+{quizResult.score * 10} XP Earned</span>
+                  <span>+{quizResult.xpEarned ?? 10} XP Earned</span>
                 </motion.div>
               ) : (
                 <div className="flex items-center gap-3 pt-2">

@@ -156,14 +156,14 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
     setIsQuizOpen(true);
   };
 
-  const handleQuizSuccess = (skill: any, score: number) => {
+  const handleQuizSuccess = (skill: any, xpEarned: number) => {
     setIsQuizOpen(false);
 
     const newSkill = {
       id: skill.id,
       name: skill.name,
       level: 'Beginner',
-      score: score * 10,
+      score: xpEarned,
     };
 
     const updatedSkills = [...skills, newSkill];
@@ -171,7 +171,13 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
     setSkillName('');
     setSuggestions([]);
     setShowSuggestions(false);
-    setToast({ message: `Skill added successfully! You scored ${score}/5.`, type: 'success' });
+    setToast({
+      message:
+        xpEarned > 0
+          ? `Skill verified! +${xpEarned} XP awarded. Join projects using ${skill.name} to earn +5 XP!`
+          : `Skill restored to your profile! Join projects using ${skill.name} to earn +5 XP.`,
+      type: 'success',
+    });
     onSkillsUpdate?.(updatedSkills);
   };
 

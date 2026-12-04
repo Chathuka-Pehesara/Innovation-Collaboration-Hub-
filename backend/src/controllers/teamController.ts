@@ -3,6 +3,7 @@ import { TaskStatus, TeamRole, TeamInviteStatus, TeamInviteType } from '@prisma/
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
 import * as notificationService from '../services/notificationService';
+import { awardSkillBadges } from '../utils/skillBadges';
 
 async function isTeamMember(teamId: string, userId: string): Promise<boolean> {
   const member = await prisma.teamMember.findUnique({
@@ -347,9 +348,62 @@ export const respondToInvite = async (req: AuthRequest, res: Response, next: Nex
     });
 
     if (normalizedStatus === TeamInviteStatus.ACCEPTED) {
-      await prisma.teamMember.create({
-        data: { teamId: invite.teamId, userId: invite.userId, role: TeamRole.MEMBER }
+      const existingMember = await prisma.teamMember.findUnique({
+        where: { teamId_userId: { teamId: invite.teamId, userId: invite.userId } },
       });
+
+      if (!existingMember) {
+        await prisma.teamMember.create({
+          data: { teamId: invite.teamId, userId: invite.userId, role: TeamRole.MEMBER },
+        });
+      }
+
+      // Award +5 XP per matching project skill (only once per project join)
+      const alreadyRewarded = await prisma.activity.findFirst({
+        where: {
+          teamId: invite.teamId,
+          userId: invite.userId,
+          action: { contains: 'joined the team' },
+        },
+      });
+
+      if (!alreadyRewarded) {
+        const teamWithSkills = await prisma.team.findUnique({
+          where: { id: invite.teamId },
+          include: {
+            project: {
+              include: { skills: { include: { skill: true } } },
+            },
+          },
+        });
+
+        const projectSkillIds = teamWithSkills?.project?.skills?.map((ps) => ps.skillId) || [];
+        if (projectSkillIds.length > 0) {
+          const matchingUserSkills = await prisma.userSkill.findMany({
+            where: { userId: invite.userId, skillId: { in: projectSkillIds } },
+            include: { skill: true },
+          });
+
+          for (const us of matchingUserSkills) {
+            const newSkillScore = us.score + 5;
+            await prisma.userSkill.update({
+              where: { id: us.id },
+              data: { score: newSkillScore },
+            });
+            await awardSkillBadges(invite.userId, us.skill.name, newSkillScore);
+          }
+
+          if (matchingUserSkills.length > 0) {
+            await prisma.user
+              .update({
+                where: { id: invite.userId },
+                data: { xp: { increment: matchingUserSkills.length * 5 } },
+              })
+              .catch(() => {});
+          }
+        }
+      }
+
       await logActivity(invite.teamId, `User ${invite.userId} joined the team`, invite.userId);
     } else {
       await logActivity(invite.teamId, `User ${invite.userId} declined the invite`, invite.userId);
