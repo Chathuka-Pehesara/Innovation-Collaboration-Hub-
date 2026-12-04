@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useChatStore } from '../../lib/store/chatStore';
 import { useAuthStore } from '../../lib/authStore';
-import { Hash, MessageSquare, Search, Plus, UserPlus, X } from 'lucide-react';
+import { searchStudents, Student } from '../../lib/api/profileApi';
+import { Hash, MessageSquare, Search, Plus, UserPlus, X, AlertCircle, Loader2 } from 'lucide-react';
 
 interface ChatSidebarProps {
   activeUserId: string;
@@ -10,22 +11,56 @@ interface ChatSidebarProps {
 type SidebarFilter = 'all' | 'projects' | 'direct';
 
 export default function ChatSidebar({ activeUserId }: ChatSidebarProps) {
-  const { conversations, activeChatId, setActiveChatId, onlineUsers } = useChatStore();
+  const { conversations, activeChatId, setActiveChatId, ensureConversation, onlineUsers } = useChatStore();
   const { user } = useAuthStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [sidebarFilter, setSidebarFilter] = useState<SidebarFilter>('all');
   const [isDMModalOpen, setIsDMModalOpen] = useState(false);
   const [targetUserText, setTargetUserText] = useState('');
+  const [availableUsers, setAvailableUsers] = useState<Student[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
 
-  // Start new DM conversation
-  const handleStartDM = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetUserText.trim()) return;
+  useEffect(() => {
+    if (!isDMModalOpen) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        setSearchingUsers(true);
+        const res = await searchStudents(targetUserText.trim(), undefined, 1, 20);
+        if (cancelled) return;
+        const filtered = (res.students || []).filter((s) => {
+          if (s.id === activeUserId || (user?.id && s.id === user.id)) return false;
+          const name = (s.name || '').toLowerCase();
+          const spec = (s.specialization || '').toLowerCase();
+          return (
+            !name.includes('super admin') &&
+            !name.includes('system administration') &&
+            !spec.includes('super admin')
+          );
+        });
+        setAvailableUsers(filtered);
+      } catch {
+        if (!cancelled) setAvailableUsers([]);
+      } finally {
+        if (!cancelled) setSearchingUsers(false);
+      }
+    }, 200);
 
-    // Direct Messages map their chat using active user and target user
-    // We select the DM chat by triggering active store selection.
-    // In our store, we will dynamically select or fetch the messages.
-    setActiveChatId(`dm_${targetUserText.trim()}`);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isDMModalOpen, targetUserText, activeUserId, user?.id]);
+
+  // Start new DM conversation with a selected real user
+  const handleSelectDMUser = (target: Student) => {
+    const dmId = `dm_${target.id}`;
+    ensureConversation({
+      id: dmId,
+      name: target.name,
+      isGroup: false,
+    });
+    setActiveChatId(dmId);
     setTargetUserText('');
     setIsDMModalOpen(false);
   };
@@ -250,7 +285,10 @@ export default function ChatSidebar({ activeUserId }: ChatSidebarProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#081632]/50 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl shadow-2xl p-6 relative overflow-hidden">
             <button
-              onClick={() => setIsDMModalOpen(false)}
+              onClick={() => {
+                setIsDMModalOpen(false);
+                setTargetUserText('');
+              }}
               className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-[#0B1F44] hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -263,36 +301,89 @@ export default function ChatSidebar({ activeUserId }: ChatSidebarProps) {
               Start a Conversation
             </h3>
             <p className="text-xs text-slate-500 mb-4">
-              Enter a Username or ID to open a secure direct message chat.
+              Search and select an available student to start a direct message.
             </p>
 
-            <form onSubmit={handleStartDM} className="space-y-4">
-              <input
-                type="text"
-                required
-                placeholder="Username (e.g. user_abc)"
-                value={targetUserText}
-                onChange={(e) => setTargetUserText(e.target.value)}
-                className="w-full glass-input px-4 py-3 text-sm"
-                autoFocus
-              />
+            <div className="space-y-3">
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search available users by name..."
+                  value={targetUserText}
+                  onChange={(e) => setTargetUserText(e.target.value)}
+                  className="w-full glass-input pl-10 pr-4 py-2.5 text-sm"
+                  autoFocus
+                />
+              </div>
 
-              <div className="flex justify-end gap-2.5 pt-2">
+              <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
+                {searchingUsers ? (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
+                    <Loader2 className="h-4 w-4 animate-spin text-[#2563EB]" />
+                    <span>Searching users...</span>
+                  </div>
+                ) : availableUsers.length === 0 ? (
+                  <div className="flex items-center gap-2 rounded-2xl bg-amber-50 border border-amber-200/80 px-3.5 py-3 text-xs text-amber-800">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                      {targetUserText.trim()
+                        ? `No user found matching "${targetUserText.trim()}".`
+                        : 'No other available users found.'}
+                    </span>
+                  </div>
+                ) : (
+                  availableUsers.map((student) => {
+                    const isOnline = onlineUsers.has(student.id);
+                    return (
+                      <button
+                        key={student.id}
+                        type="button"
+                        onClick={() => handleSelectDMUser(student)}
+                        className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border border-slate-200/70 bg-white hover:border-[#2563EB]/50 hover:bg-[#EFF6FF]/40 transition-all cursor-pointer text-left"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="relative shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-[#0B1F44] text-white text-xs font-bold flex items-center justify-center uppercase">
+                              {student.name.charAt(0)}
+                            </div>
+                            <span
+                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${
+                                isOnline ? 'bg-emerald-500' : 'bg-slate-300'
+                              }`}
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#0B1F44] truncate">
+                              {student.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {student.specialization || 'Student'}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-semibold text-[#2563EB] shrink-0">
+                          Chat
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2">
                 <button
                   type="button"
-                  onClick={() => setIsDMModalOpen(false)}
+                  onClick={() => {
+                    setIsDMModalOpen(false);
+                    setTargetUserText('');
+                  }}
                   className="btn-secondary px-4 py-2 text-xs"
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  className="btn-primary px-5 py-2 text-xs"
-                >
-                  Chat Now
-                </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
