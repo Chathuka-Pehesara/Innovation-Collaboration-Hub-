@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { searchStudents, Student } from '@/lib/api/profileApi';
 import { useAuthStore } from '@/lib/authStore';
+import CoHubXpIcon from '@/components/ui/CoHubXpIcon';
 import {
   Crown,
   Trophy,
   Award,
   Medal,
-  Zap,
   ArrowRight,
   Users,
   ShieldCheck,
@@ -278,8 +278,8 @@ export default function LeaderboardPage() {
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <Zap
-                          size={15}
+                        <CoHubXpIcon
+                          size={18}
                           className={
                             isFirst
                               ? 'text-amber-300'

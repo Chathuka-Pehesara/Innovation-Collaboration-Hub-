@@ -19,6 +19,7 @@ import PortfolioManager from './PortfolioManager';
 import AvailabilitySettings from './AvailabilitySettings';
 import LoadingSkeleton from '@/components/LoadingSkeleton';
 import EmptyState from '@/components/EmptyState';
+import CoHubXpIcon from '@/components/ui/CoHubXpIcon';
 import {
   User,
   Edit3,
@@ -26,7 +27,6 @@ import {
   Briefcase,
   Calendar,
   Award,
-  Zap,
   Clock,
   Trophy,
   ExternalLink,
@@ -155,7 +155,7 @@ export default function ProfileDashboard({
         <div className="relative z-10 flex items-center gap-3">
           <div className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 backdrop-blur-xs flex items-center gap-3 text-white">
             <div className="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center">
-              <Zap size={18} />
+              <CoHubXpIcon size={20} />
             </div>
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-blue-200">
@@ -337,7 +337,7 @@ export default function ProfileDashboard({
                     </p>
                   </div>
                   <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-amber-300">
-                    <Zap size={20} />
+                    <CoHubXpIcon size={22} />
                   </div>
                 </div>
 

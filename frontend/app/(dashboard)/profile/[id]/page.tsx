@@ -18,10 +18,10 @@ import { SkillBadge } from '@/components/profile/SkillBadge';
 import { PortfolioCard } from '@/components/profile/PortfolioCard';
 import { AvailabilityDisplay } from '@/components/profile/AvailabilityDisplay';
 import { SocialLinks } from '@/components/profile/SocialLinks';
+import CoHubXpIcon from '@/components/ui/CoHubXpIcon';
 import {
   ArrowLeft,
   Award,
-  Zap,
   Code2,
   Clock,
   Calendar,
@@ -181,7 +181,7 @@ export default function ProfilePage() {
 
         <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-3 shadow-2xs">
           <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-            <Zap size={18} />
+            <CoHubXpIcon size={20} />
           </div>
           <div>
             <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Experience</p>
