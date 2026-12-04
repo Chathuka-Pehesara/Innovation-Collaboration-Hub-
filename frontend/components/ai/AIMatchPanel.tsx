@@ -4,7 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { findTeammatesApi, TeammateResult } from '@/lib/api/aiApi';
 import { useAuthStore } from '@/lib/authStore';
-import InviteProjectModal, { fetchOwnedActiveProjects, OwnedProject } from './InviteProjectModal';
+import InviteProjectModal, {
+  fetchOwnedActiveProjects,
+  appendPendingInviteToProjects,
+  OwnedProject,
+} from './InviteProjectModal';
 import Toast from '../Toast';
 import { Award, UserPlus, ArrowRight, ShieldCheck, MessageSquare } from 'lucide-react';
 
@@ -239,6 +243,11 @@ export default function AIMatchPanel() {
         onTeamCreated={(projectId, teamId) =>
           setOwnedProjects((prev) =>
             prev.map((p) => (p.id === projectId ? { ...p, team: { id: teamId } } : p))
+          )
+        }
+        onInviteSent={(projectId, invitedUserId) =>
+          setOwnedProjects((prev) =>
+            appendPendingInviteToProjects(prev, projectId, invitedUserId)
           )
         }
         onResult={(type, msg) => {

@@ -12,7 +12,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { searchStudents, Student } from '@/lib/api/profileApi';
 import { useAuthStore } from '@/lib/authStore';
-import InviteProjectModal, { fetchOwnedActiveProjects, OwnedProject } from '@/components/ai/InviteProjectModal';
+import InviteProjectModal, {
+  fetchOwnedActiveProjects,
+  appendPendingInviteToProjects,
+  OwnedProject,
+} from '@/components/ai/InviteProjectModal';
 import Toast from '@/components/Toast';
 import LoadingSkeleton from '@/components/LoadingSkeleton';
 import EmptyState from '@/components/EmptyState';
@@ -338,6 +342,11 @@ export default function StudentSearchPage({ embedded = false }: StudentSearchPag
         onTeamCreated={(projectId, teamId) =>
           setOwnedProjects((prev) =>
             prev.map((p) => (p.id === projectId ? { ...p, team: { id: teamId } } : p))
+          )
+        }
+        onInviteSent={(projectId, invitedUserId) =>
+          setOwnedProjects((prev) =>
+            appendPendingInviteToProjects(prev, projectId, invitedUserId)
           )
         }
         onResult={(type, msg) => {

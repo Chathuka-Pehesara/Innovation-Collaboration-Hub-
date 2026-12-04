@@ -43,7 +43,7 @@ export default function Sidebar() {
   const navItems: Array<{ name: string; href: string; icon: typeof LayoutDashboard; badge?: number }> = [
     { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { name: 'Explore Projects', href: '/explore', icon: Compass },
-    { name: 'Team Matching', href: '/match', icon: Sparkles },
+    { name: 'Team Matching', href: '/match', icon: Users },
     { name: 'Chat / Mentors', href: '/messages', icon: MessageSquare },
     { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
     { name: 'Contributors', href: '/contributors', icon: Star },

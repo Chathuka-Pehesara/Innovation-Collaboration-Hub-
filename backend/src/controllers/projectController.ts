@@ -143,6 +143,9 @@ export const getProjects = async (req: Request, res: Response, next: NextFunctio
                 include: {
                   user: { select: { id: true, name: true, avatarUrl: true } }
                 }
+              },
+              invites: {
+                select: { id: true, userId: true, status: true, type: true }
               }
             }
           }

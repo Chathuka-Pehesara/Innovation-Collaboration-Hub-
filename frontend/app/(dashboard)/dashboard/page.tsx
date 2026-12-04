@@ -185,7 +185,7 @@ export default function DashboardPage() {
       title: 'Team Matching',
       subtitle: 'AI matches & student search',
       href: '/match',
-      icon: Sparkles,
+      icon: Users,
       featured: false,
     },
     {

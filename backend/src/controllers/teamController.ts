@@ -124,6 +124,38 @@ export const sendInvite = async (req: AuthRequest, res: Response, next: NextFunc
       return;
     }
 
+    const existingInvite = await prisma.teamInvite.findUnique({
+      where: { teamId_userId: { teamId: req.params.id, userId } }
+    });
+
+    if (existingInvite) {
+      if (existingInvite.status === TeamInviteStatus.PENDING) {
+        res.status(400).json({ error: 'An invitation is already pending for this user on this project' });
+        return;
+      }
+      if (existingInvite.status === TeamInviteStatus.ACCEPTED) {
+        res.status(400).json({ error: 'User has already joined this project' });
+        return;
+      }
+      // If previously DECLINED, allow re-inviting by resetting status to PENDING
+      const reInvited = await prisma.teamInvite.update({
+        where: { id: existingInvite.id },
+        data: { status: TeamInviteStatus.PENDING, type: TeamInviteType.INVITE }
+      });
+      await logActivity(req.params.id, `Re-invited ${userId} to join the team`, actorId);
+      notificationService
+        .createNotification(
+          userId,
+          'TEAM_INVITE',
+          `Project Invitation: ${team.project.title}`,
+          `You have been invited to join ${team.project.title}.`,
+          team.project.id
+        )
+        .catch(() => {});
+      res.status(200).json(reInvited);
+      return;
+    }
+
     const invite = await prisma.teamInvite.create({
       data: {
         teamId: req.params.id,
