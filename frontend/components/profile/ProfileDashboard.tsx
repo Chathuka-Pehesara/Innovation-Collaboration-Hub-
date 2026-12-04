@@ -33,7 +33,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-type ProfileTab = 'overview' | 'edit' | 'skills' | 'portfolio' | 'availability';
+type ProfileTab = 'overview' | 'edit' | 'skills' | 'portfolio' | 'achievements' | 'availability';
 
 interface ProfileDashboardProps {
   userId: string;
@@ -83,12 +83,19 @@ export default function ProfileDashboard({
     { id: 'edit', label: 'Edit Profile', Icon: Edit3 },
     { id: 'skills', label: 'Skills', Icon: Code2 },
     { id: 'portfolio', label: 'Portfolio', Icon: Briefcase },
+    { id: 'achievements', label: 'Achievements', Icon: Trophy },
     { id: 'availability', label: 'Availability', Icon: Calendar },
   ];
 
   const tabs =
     mode === 'profile'
-      ? allTabs.filter((t) => t.id === 'overview' || t.id === 'skills' || t.id === 'portfolio')
+      ? allTabs.filter(
+          (t) =>
+            t.id === 'overview' ||
+            t.id === 'skills' ||
+            t.id === 'portfolio' ||
+            t.id === 'achievements'
+        )
       : mode === 'settings'
       ? allTabs.filter((t) => t.id === 'edit' || t.id === 'availability')
       : allTabs;
@@ -348,8 +355,6 @@ export default function ProfileDashboard({
                   </div>
                 </div>
 
-                <ProfileBadges userId={userId} />
-
                 <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
                   <h3 className="font-bold text-base text-[#0B1F44] font-display">
                     Social Links
@@ -445,6 +450,19 @@ export default function ProfileDashboard({
                 userId={userId}
                 onItemsUpdate={(items) => setProfile({ ...profile, portfolioItems: items })}
               />
+            </motion.div>
+          )}
+
+          {/* Achievements Tab */}
+          {activeTab === 'achievements' && (
+            <motion.div
+              key="achievements"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.25 }}
+            >
+              <ProfileBadges userId={userId} />
             </motion.div>
           )}
 
