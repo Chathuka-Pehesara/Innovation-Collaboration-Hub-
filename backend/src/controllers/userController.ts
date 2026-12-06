@@ -9,6 +9,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { PrismaClient, Role, SkillLevel, BadgeTier } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth';
+import { calculateUserLevel } from '../utils/skillBadges';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 
@@ -89,6 +90,7 @@ export const getProfile = async (req: Request, res: Response, next: NextFunction
     // Parse JSON-stored fields
     const profile = {
       ...user,
+      level: Math.max(user.level || 1, calculateUserLevel(user.xp || 0)),
       availableDays: user.availableDays ? JSON.parse(user.availableDays) : [],
       skills: user.skills.map((us) => ({
         id: us.skill.id,
@@ -774,6 +776,7 @@ export const searchStudents = async (req: Request, res: Response, next: NextFunc
     return res.status(200).json({
       students: students.map((s) => ({
         ...s,
+        level: Math.max(s.level || 1, calculateUserLevel(s.xp || 0)),
         skills: s.skills.map((us) => ({
           id: us.skill.id,
           name: us.skill.name,

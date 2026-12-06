@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldAlert,
   Activity,
+  BookOpen,
   PanelLeftClose,
   PanelLeftOpen,
   ArrowRight,
@@ -47,6 +48,7 @@ export default function Sidebar() {
     { name: 'Chat / Mentors', href: '/messages', icon: MessageSquare },
     { name: 'Leaderboard', href: '/leaderboard', icon: Trophy },
     { name: 'My Profile', href: '/profile', icon: User },
+    { name: 'Hub Guide', href: '/guide', icon: BookOpen },
     { name: 'Settings', href: '/settings', icon: Settings },
   ];
 

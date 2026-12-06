@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { SkillLevel } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { buildRandomizedQuiz, QuestionItem } from '../data/skillQuestionBank';
-import { awardSkillBadges } from '../utils/skillBadges';
+import { awardSkillBadges, awardUserXpAndSyncLevel } from '../utils/skillBadges';
 
 const ENTRY_SKILL_XP = 10;
 
@@ -157,12 +157,7 @@ export const evaluateQuiz = async (req: Request, res: Response, next: NextFuncti
       });
 
       if (xpEarned > 0) {
-        await prisma.user
-          .update({
-            where: { id: userId },
-            data: { xp: { increment: xpEarned } },
-          })
-          .catch(() => {});
+        await awardUserXpAndSyncLevel(userId, xpEarned);
       }
     }
 
