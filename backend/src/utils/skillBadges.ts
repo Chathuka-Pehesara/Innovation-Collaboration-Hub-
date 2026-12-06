@@ -2,10 +2,10 @@ import { BadgeTier } from '@prisma/client';
 import prisma from '../lib/prisma';
 
 const BADGE_TIERS: Array<{ tier: BadgeTier; threshold: number; icon: string }> = [
-  { tier: BadgeTier.PLATINUM, threshold: 100, icon: 'Award' },
-  { tier: BadgeTier.GOLD, threshold: 75, icon: 'Star' },
-  { tier: BadgeTier.SILVER, threshold: 50, icon: 'Shield' },
-  { tier: BadgeTier.BRONZE, threshold: 25, icon: 'Medal' },
+  { tier: BadgeTier.PLATINUM, threshold: 800, icon: 'Award' },
+  { tier: BadgeTier.GOLD, threshold: 500, icon: 'Star' },
+  { tier: BadgeTier.SILVER, threshold: 300, icon: 'Shield' },
+  { tier: BadgeTier.BRONZE, threshold: 100, icon: 'Medal' },
 ];
 
 export async function awardSkillBadges(userId: string, skillName: string, newScore: number) {

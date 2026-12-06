@@ -59,6 +59,7 @@ const PUBLIC_PROFILE_SELECT = {
   skills: {
     select: {
       level: true,
+      score: true,
       skill: { select: { id: true, name: true } },
     },
   },
@@ -93,6 +94,7 @@ export const getProfile = async (req: Request, res: Response, next: NextFunction
         id: us.skill.id,
         name: us.skill.name,
         level: us.level,
+        score: us.score,
       })),
       portfolioItems: user.portfolioItems.map((item) => ({
         ...item,
@@ -193,6 +195,7 @@ export const updateProfile = async (req: AuthRequest, res: Response, next: NextF
           id: us.skill.id,
           name: us.skill.name,
           level: us.level,
+          score: us.score,
         })),
         portfolioItems: updated.portfolioItems.map((item) => ({
           ...item,
@@ -271,6 +274,7 @@ export const getSkills = async (req: Request, res: Response, next: NextFunction)
       id: us.skill.id,
       name: us.skill.name,
       level: us.level,
+      score: us.score,
       userSkillId: us.id,
     }));
 
@@ -759,6 +763,7 @@ export const searchStudents = async (req: Request, res: Response, next: NextFunc
             take: 5,
             select: {
               level: true,
+              score: true,
               skill: { select: { id: true, name: true } },
             },
           },
@@ -773,6 +778,7 @@ export const searchStudents = async (req: Request, res: Response, next: NextFunc
           id: us.skill.id,
           name: us.skill.name,
           level: us.level,
+          score: us.score,
         })),
       })),
       pagination: {

@@ -13,6 +13,7 @@ import Toast from '@/components/Toast';
 import QuizModal from './QuizModal';
 import { SkillBadge } from './SkillBadge';
 import CoHubXpIcon from '@/components/ui/CoHubXpIcon';
+import CoHubTierBadge, { SkillTierKey } from '@/components/ui/CoHubTierBadge';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -20,11 +21,6 @@ import {
   Code2,
   Lightbulb,
   X,
-  Crown,
-  Trophy,
-  Shield,
-  Medal,
-  Compass,
   Users,
   CheckSquare,
   FolderCheck,
@@ -37,46 +33,65 @@ interface SkillsManagerProps {
   onSkillsUpdate?: (skills: Skill[]) => void;
 }
 
-const TIER_SHOWCASE = [
+const TIER_SHOWCASE: Array<{
+  tier: SkillTierKey;
+  rank: string;
+  name: string;
+  xp: string;
+  card: string;
+  xpPill: string;
+  titleColor: string;
+  rankColor: string;
+}> = [
   {
+    tier: 'platinum',
+    rank: 'Tier V',
     name: 'Platinum',
-    xp: '100 XP',
-    Icon: Crown,
-    card: 'bg-gradient-to-br from-[#081632] to-[#1D4ED8] !text-white border-2 border-[#3B82F6]/60 shadow-sm',
-    iconWrap: 'bg-[#173063] text-amber-300 border border-white/15',
-    sub: 'text-blue-200',
+    xp: '800+ XP',
+    card: 'bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#1D4ED8] !text-white border-2 border-[#60A5FA]/60 shadow-md',
+    xpPill: 'bg-white/15 text-blue-100 border border-white/25',
+    titleColor: '!text-white',
+    rankColor: 'text-amber-300',
   },
   {
+    tier: 'gold',
+    rank: 'Tier IV',
     name: 'Gold',
-    xp: '75+ XP',
-    Icon: Trophy,
-    card: 'bg-[#FFFBEB] text-[#0B1F44] border-2 border-[#F59E0B]/45 shadow-2xs',
-    iconWrap: 'bg-[#FEF3C7] text-amber-700 border border-[#F59E0B]/30',
-    sub: 'text-amber-700',
+    xp: '500+ XP',
+    card: 'bg-gradient-to-b from-[#FFFBEB] to-white text-[#0B1F44] border-2 border-amber-400/60 shadow-xs',
+    xpPill: 'bg-amber-100 text-amber-800 border border-amber-200',
+    titleColor: 'text-[#0B1F44]',
+    rankColor: 'text-amber-700',
   },
   {
+    tier: 'silver',
+    rank: 'Tier III',
     name: 'Silver',
-    xp: '50+ XP',
-    Icon: Shield,
-    card: 'bg-[#F8FAFC] text-[#0B1F44] border-2 border-[#94A3B8]/55 shadow-2xs',
-    iconWrap: 'bg-[#E2E8F0]/70 text-[#0B1F44] border border-[#94A3B8]/40',
-    sub: 'text-slate-600',
+    xp: '300+ XP',
+    card: 'bg-gradient-to-b from-slate-50 to-white text-[#0B1F44] border-2 border-slate-300/90 shadow-xs',
+    xpPill: 'bg-slate-200/80 text-slate-700 border border-slate-300',
+    titleColor: 'text-[#0B1F44]',
+    rankColor: 'text-slate-500',
   },
   {
+    tier: 'bronze',
+    rank: 'Tier II',
     name: 'Bronze',
-    xp: '25+ XP',
-    Icon: Medal,
-    card: 'bg-[#EFF6FF] text-[#0B1F44] border-2 border-[#2563EB]/40 shadow-2xs',
-    iconWrap: 'bg-[#DBEAFE] text-[#2563EB] border border-[#2563EB]/25',
-    sub: 'text-[#2563EB]',
+    xp: '100+ XP',
+    card: 'bg-gradient-to-b from-orange-50/60 to-white text-[#0B1F44] border-2 border-orange-300/70 shadow-xs',
+    xpPill: 'bg-orange-100 text-orange-800 border border-orange-200',
+    titleColor: 'text-[#0B1F44]',
+    rankColor: 'text-orange-700',
   },
   {
+    tier: 'novice',
+    rank: 'Tier I',
     name: 'Novice',
-    xp: 'Starter',
-    Icon: Compass,
-    card: 'bg-white text-[#0B1F44] border-2 border-[#CBD5E1] shadow-2xs',
-    iconWrap: 'bg-[#F1F5F9] text-slate-600 border border-[#CBD5E1]',
-    sub: 'text-slate-500',
+    xp: '10+ XP',
+    card: 'bg-white text-[#0B1F44] border-2 border-slate-200/90 shadow-2xs',
+    xpPill: 'bg-slate-100 text-slate-600 border border-slate-200',
+    titleColor: 'text-[#0B1F44]',
+    rankColor: 'text-slate-400',
   },
 ];
 
@@ -293,7 +308,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
           <h3 className="text-sm font-bold text-[#0B1F44] font-display">
             {showSupportedSkills
               ? 'Supported Assessment Skills (click to select)'
-              : 'Skill Tiers Showcase (Max 100 XP)'}
+              : 'Skill Tiers Showcase (10 – 800+ XP)'}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -332,25 +347,29 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {TIER_SHOWCASE.map((tier) => {
-              const TierIcon = tier.Icon;
-              return (
-                <div
-                  key={tier.name}
-                  className={`rounded-2xl border p-3.5 flex items-center gap-3 shadow-2xs ${tier.card}`}
-                >
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tier.iconWrap}`}
-                  >
-                    <TierIcon size={17} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold truncate">{tier.name}</p>
-                    <p className={`text-[10px] font-semibold ${tier.sub}`}>{tier.xp}</p>
-                  </div>
+            {TIER_SHOWCASE.map((item) => (
+              <div
+                key={item.name}
+                className={`group relative overflow-hidden rounded-2xl p-4 flex flex-col items-center text-center gap-2.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${item.card}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                />
+                <span className={`text-[10px] font-extrabold uppercase tracking-widest ${item.rankColor}`}>
+                  {item.rank}
+                </span>
+                <CoHubTierBadge tier={item.tier} size={50} />
+                <div className="space-y-1">
+                  <p className={`text-sm font-extrabold font-display leading-none ${item.titleColor}`}>
+                    {item.name}
+                  </p>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${item.xpPill}`}>
+                    {item.xp}
+                  </span>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -535,7 +554,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
                 <div className="rounded-2xl bg-[#0B1F44] text-white p-4 flex items-start gap-3">
                   <ShieldCheck size={18} className="text-amber-300 shrink-0 mt-0.5" />
                   <p className="text-xs text-blue-100/90 leading-relaxed">
-                    <strong className="!text-white">Fair Play Rule:</strong> Entry skill tests can only be taken once per skill so nobody can farm XP using external AI tools. Higher tiers (<strong className="text-amber-300">Bronze 25 → Silver 50 → Gold 75 → Platinum 100</strong>) are earned through real team collaboration.
+                    <strong className="!text-white">Fair Play Rule:</strong> Entry skill tests can only be taken once per skill so nobody can farm XP using external AI tools. Higher tiers (<strong className="text-amber-300">Novice 10 → Bronze 100 → Silver 300 → Gold 500 → Platinum 800</strong>) are earned through real team collaboration.
                   </p>
                 </div>
               </div>

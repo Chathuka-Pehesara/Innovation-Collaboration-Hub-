@@ -1,5 +1,6 @@
 'use client';
 
+import CoHubTierBadge, { SkillTierKey } from '@/components/ui/CoHubTierBadge';
 import {
   Code2,
   Coffee,
@@ -56,18 +57,51 @@ const getSkillIcon = (name: string) => {
   return Code2;
 };
 
-export function SkillBadge({ name, level, score, className = '' }: SkillBadgeProps) {
-  const SkillIcon = getSkillIcon(name);
-
-  const getTierLabel = (xp: number) => {
-    if (xp >= 100) return 'Platinum';
-    if (xp >= 75) return 'Gold';
-    if (xp >= 50) return 'Silver';
-    if (xp >= 25) return 'Bronze';
-    return null;
+function getTierFromXp(xp: number): { key: SkillTierKey; label: string; pillClass: string } {
+  if (xp >= 800) {
+    return {
+      key: 'platinum',
+      label: 'Platinum',
+      pillClass:
+        'bg-[#0B1F44] text-blue-100 border-blue-400/40 group-hover:bg-[#1D4ED8] group-hover:text-white',
+    };
+  }
+  if (xp >= 500) {
+    return {
+      key: 'gold',
+      label: 'Gold',
+      pillClass:
+        'bg-amber-100 text-amber-800 border-amber-300/70 group-hover:bg-amber-400/20 group-hover:text-amber-200 group-hover:border-amber-300/40',
+    };
+  }
+  if (xp >= 300) {
+    return {
+      key: 'silver',
+      label: 'Silver',
+      pillClass:
+        'bg-slate-200/80 text-slate-700 border-slate-300 group-hover:bg-white/15 group-hover:text-slate-100 group-hover:border-white/25',
+    };
+  }
+  if (xp >= 100) {
+    return {
+      key: 'bronze',
+      label: 'Bronze',
+      pillClass:
+        'bg-orange-100 text-orange-800 border-orange-200 group-hover:bg-orange-400/20 group-hover:text-orange-200 group-hover:border-orange-300/40',
+    };
+  }
+  return {
+    key: 'novice',
+    label: 'Novice',
+    pillClass:
+      'bg-[#EFF6FF] text-[#2563EB] border-blue-200/70 group-hover:bg-[#173063] group-hover:text-blue-100 group-hover:border-blue-400/30',
   };
+}
 
-  const badgeLabel = score !== undefined ? getTierLabel(score) : level || null;
+export function SkillBadge({ name, score, className = '' }: SkillBadgeProps) {
+  const SkillIcon = getSkillIcon(name);
+  const hasScore = score !== undefined && score !== null;
+  const tierInfo = hasScore ? getTierFromXp(score) : null;
 
   return (
     <div
@@ -77,14 +111,24 @@ export function SkillBadge({ name, level, score, className = '' }: SkillBadgePro
         <SkillIcon className="w-4 h-4" />
       </span>
 
-      <span className="text-sm font-bold text-[#0B1F44] group-hover:text-white transition-colors truncate">
-        {name}
-      </span>
-
-      {badgeLabel && (
-        <span className="ml-auto text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EFF6FF] group-hover:bg-[#173063] border border-blue-200/70 group-hover:border-blue-400/30 text-[#2563EB] group-hover:text-blue-100 transition-colors shrink-0">
-          {badgeLabel}
+      <div className="min-w-0">
+        <span className="text-sm font-bold text-[#0B1F44] group-hover:text-white transition-colors truncate block">
+          {name}
         </span>
+        {hasScore && (
+          <span className="text-[11px] font-semibold text-slate-500 group-hover:text-blue-200 transition-colors block leading-tight">
+            {score} XP
+          </span>
+        )}
+      </div>
+
+      {tierInfo && (
+        <div
+          className="ml-auto flex items-center shrink-0"
+          title={`${tierInfo.label} Tier (${score} XP)`}
+        >
+          <CoHubTierBadge tier={tierInfo.key} size={40} />
+        </div>
       )}
     </div>
   );
