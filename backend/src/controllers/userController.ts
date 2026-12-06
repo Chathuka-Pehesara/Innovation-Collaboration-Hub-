@@ -9,7 +9,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { PrismaClient, Role, SkillLevel, BadgeTier } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth';
-import { calculateUserLevel } from '../utils/skillBadges';
+import { calculateUserLevel, computeAchievementProgress } from '../utils/skillBadges';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 
@@ -293,23 +293,8 @@ export const getSkills = async (req: Request, res: Response, next: NextFunction)
 export const getBadges = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-
-    const userBadges = await prisma.userBadge.findMany({
-      where: { userId: id },
-      include: { badge: true },
-      orderBy: { awardedAt: 'desc' }
-    });
-
-    const badges = userBadges.map((ub) => ({
-      id: ub.badge.id,
-      name: ub.badge.name,
-      description: ub.badge.description,
-      tier: ub.badge.tier,
-      icon: ub.badge.icon,
-      awardedAt: ub.awardedAt,
-    }));
-
-    return res.status(200).json({ badges });
+    const { badges, tasks } = await computeAchievementProgress(id);
+    return res.status(200).json({ badges, tasks });
   } catch (err) {
     next(err);
   }

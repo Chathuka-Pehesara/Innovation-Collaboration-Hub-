@@ -151,6 +151,14 @@ export const getProfileBadges = async (userId: string) => {
   return response.data.badges || [];
 };
 
+export const getProfileAchievements = async (userId: string) => {
+  const response = await apiClient.get(`/profile/${userId}/badges`);
+  return {
+    badges: response.data.badges || [],
+    tasks: response.data.tasks || [],
+  };
+};
+
 
 export const analyzePortfolioProject = async (userId: string, data: { title: string; description: string }) => {
   const response = await apiClient.post(`/profile/${userId}/portfolio/analyze`, data);

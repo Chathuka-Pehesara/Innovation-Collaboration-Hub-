@@ -8,7 +8,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Skill, getProfileSkills, removeSkill } from '@/lib/api/profileApi';
+import { Skill, getProfileSkills } from '@/lib/api/profileApi';
 import Toast from '@/components/Toast';
 import QuizModal from './QuizModal';
 import { SkillBadge } from './SkillBadge';
@@ -204,19 +204,6 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
     onSkillsUpdate?.(updatedSkills);
   };
 
-  const handleRemoveSkill = async (skillId: string) => {
-    try {
-      await removeSkill(userId, skillId);
-      const updatedSkills = skills.filter((s) => s.id !== skillId);
-      setSkills(updatedSkills);
-      setToast({ message: 'Skill removed', type: 'success' });
-      onSkillsUpdate?.(updatedSkills);
-    } catch (error) {
-      setToast({ message: 'Failed to remove skill', type: 'error' });
-      console.error(error);
-    }
-  };
-
   if (isLoading) {
     return (
       <div className="w-full bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 shadow-xs">
@@ -382,17 +369,7 @@ export default function SkillsManager({ userId, onSkillsUpdate }: SkillsManagerP
           </h3>
           <div className="flex flex-wrap gap-3">
             {skills.map((skill) => (
-              <div key={skill.id} className="relative group">
-                <SkillBadge name={skill.name} level={skill.level} score={skill.score} />
-                <button
-                  type="button"
-                  onClick={() => handleRemoveSkill(skill.id)}
-                  className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-white border border-rose-200 text-rose-500 hover:bg-rose-500 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-sm cursor-pointer"
-                  title="Remove skill"
-                >
-                  <X size={11} />
-                </button>
-              </div>
+              <SkillBadge key={skill.id} name={skill.name} level={skill.level} score={skill.score} />
             ))}
           </div>
         </div>
