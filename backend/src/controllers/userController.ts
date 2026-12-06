@@ -9,6 +9,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { PrismaClient, Role, SkillLevel, BadgeTier } from '@prisma/client';
 import { AuthRequest } from '../middleware/auth';
+import { calculateUserLevel, computeAchievementProgress } from '../utils/skillBadges';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 
@@ -59,6 +60,7 @@ const PUBLIC_PROFILE_SELECT = {
   skills: {
     select: {
       level: true,
+      score: true,
       skill: { select: { id: true, name: true } },
     },
   },
@@ -88,11 +90,13 @@ export const getProfile = async (req: Request, res: Response, next: NextFunction
     // Parse JSON-stored fields
     const profile = {
       ...user,
+      level: Math.max(user.level || 1, calculateUserLevel(user.xp || 0)),
       availableDays: user.availableDays ? JSON.parse(user.availableDays) : [],
       skills: user.skills.map((us) => ({
         id: us.skill.id,
         name: us.skill.name,
         level: us.level,
+        score: us.score,
       })),
       portfolioItems: user.portfolioItems.map((item) => ({
         ...item,
@@ -193,6 +197,7 @@ export const updateProfile = async (req: AuthRequest, res: Response, next: NextF
           id: us.skill.id,
           name: us.skill.name,
           level: us.level,
+          score: us.score,
         })),
         portfolioItems: updated.portfolioItems.map((item) => ({
           ...item,
@@ -271,6 +276,7 @@ export const getSkills = async (req: Request, res: Response, next: NextFunction)
       id: us.skill.id,
       name: us.skill.name,
       level: us.level,
+      score: us.score,
       userSkillId: us.id,
     }));
 
@@ -287,23 +293,8 @@ export const getSkills = async (req: Request, res: Response, next: NextFunction)
 export const getBadges = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-
-    const userBadges = await prisma.userBadge.findMany({
-      where: { userId: id },
-      include: { badge: true },
-      orderBy: { awardedAt: 'desc' }
-    });
-
-    const badges = userBadges.map((ub) => ({
-      id: ub.badge.id,
-      name: ub.badge.name,
-      description: ub.badge.description,
-      tier: ub.badge.tier,
-      icon: ub.badge.icon,
-      awardedAt: ub.awardedAt,
-    }));
-
-    return res.status(200).json({ badges });
+    const { badges, tasks } = await computeAchievementProgress(id);
+    return res.status(200).json({ badges, tasks });
   } catch (err) {
     next(err);
   }
@@ -759,6 +750,7 @@ export const searchStudents = async (req: Request, res: Response, next: NextFunc
             take: 5,
             select: {
               level: true,
+              score: true,
               skill: { select: { id: true, name: true } },
             },
           },
@@ -769,10 +761,12 @@ export const searchStudents = async (req: Request, res: Response, next: NextFunc
     return res.status(200).json({
       students: students.map((s) => ({
         ...s,
+        level: Math.max(s.level || 1, calculateUserLevel(s.xp || 0)),
         skills: s.skills.map((us) => ({
           id: us.skill.id,
           name: us.skill.name,
           level: us.level,
+          score: us.score,
         })),
       })),
       pagination: {

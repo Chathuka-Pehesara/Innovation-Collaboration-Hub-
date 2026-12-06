@@ -3,6 +3,7 @@ import { ProjectStatus } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
+import { awardProjectMatchingSkillXp } from '../utils/skillBadges';
 
 const RESOLVED_JWT_SECRET = process.env.JWT_SECRET || 'dev-only-jwt-secret-change-me';
 
@@ -234,6 +235,38 @@ export const updateProject = async (req: AuthRequest, res: Response, next: NextF
         teamSize: parsedTeamSize !== undefined && !isNaN(parsedTeamSize) ? parsedTeamSize : undefined
       } as any
     });
+
+    // Award +15 XP per matching project skill to team members when project is marked COMPLETED for the first time
+    if (
+      normalizedStatus === ProjectStatus.COMPLETED &&
+      existingProject.status !== ProjectStatus.COMPLETED
+    ) {
+      const projectFull = await prisma.project.findUnique({
+        where: { id: projectId },
+        include: {
+          skills: true,
+          team: { include: { members: true } },
+        },
+      });
+      const projectSkillIds = projectFull?.skills?.map((ps) => ps.skillId) || [];
+      const teamId = projectFull?.team?.id;
+
+      if (teamId && projectSkillIds.length > 0) {
+        const rewardTag = `Project completion XP:${projectId}`;
+        const alreadyRewarded = await prisma.activity.findFirst({
+          where: { teamId, action: rewardTag },
+        });
+        if (!alreadyRewarded) {
+          for (const member of projectFull!.team!.members) {
+            await awardProjectMatchingSkillXp(member.userId, projectSkillIds, 15);
+          }
+          await prisma.activity.create({
+            data: { teamId, action: rewardTag, userId: existingProject.ownerId },
+          });
+        }
+      }
+    }
+
     res.json(project);
   } catch (error) {
     next(error);

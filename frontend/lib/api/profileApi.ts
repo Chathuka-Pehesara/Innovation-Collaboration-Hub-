@@ -151,6 +151,14 @@ export const getProfileBadges = async (userId: string) => {
   return response.data.badges || [];
 };
 
+export const getProfileAchievements = async (userId: string) => {
+  const response = await apiClient.get(`/profile/${userId}/badges`);
+  return {
+    badges: response.data.badges || [],
+    tasks: response.data.tasks || [],
+  };
+};
+
 
 export const analyzePortfolioProject = async (userId: string, data: { title: string; description: string }) => {
   const response = await apiClient.post(`/profile/${userId}/portfolio/analyze`, data);
@@ -168,8 +176,8 @@ export const generateQuiz = async (skillName: string) => {
   return response.data;
 };
 
-export const evaluateQuiz = async (skillName: string, answers: number[]) => {
-  const response = await apiClient.post('/quizzes/evaluate', { skillName, answers });
+export const evaluateQuiz = async (skillName: string, answers: number[], quizId?: string | null) => {
+  const response = await apiClient.post('/quizzes/evaluate', { skillName, answers, quizId });
   return response.data;
 };
 
