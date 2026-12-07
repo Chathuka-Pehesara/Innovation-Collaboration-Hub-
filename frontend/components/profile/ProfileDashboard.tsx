@@ -432,7 +432,10 @@ export default function ProfileDashboard({
             >
               <SkillsManager
                 userId={userId}
-                onSkillsUpdate={(skills) => setProfile({ ...profile, skills })}
+                onSkillsUpdate={(skills) => {
+                  setProfile((prev) => (prev ? { ...prev, skills } : prev));
+                  fetchProfile();
+                }}
               />
             </motion.div>
           )}

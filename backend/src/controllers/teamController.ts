@@ -441,11 +441,12 @@ export const updateTask = async (req: AuthRequest, res: Response, next: NextFunc
       data: { status: normalizedStatus, assigneeId, title, description }
     });
 
-    // Award +5 XP per matching project skill to the assignee when marked DONE for the first time
+    // Award +5 XP per matching project skill to the assignee (or completer) when marked DONE for the first time
+    const rewardUserId = task.assigneeId || userId;
     if (
       normalizedStatus === TaskStatus.DONE &&
       existingTask.status !== TaskStatus.DONE &&
-      task.assigneeId
+      rewardUserId
     ) {
       const rewardTag = `Task completion XP:${task.id}`;
       const alreadyRewarded = await prisma.activity.findFirst({
@@ -458,8 +459,8 @@ export const updateTask = async (req: AuthRequest, res: Response, next: NextFunc
           include: { project: { include: { skills: true } } },
         });
         const projectSkillIds = teamWithSkills?.project?.skills?.map((ps) => ps.skillId) || [];
-        await awardProjectMatchingSkillXp(task.assigneeId, projectSkillIds, 5);
-        await logActivity(task.teamId, rewardTag, task.assigneeId);
+        await awardProjectMatchingSkillXp(rewardUserId, projectSkillIds, 5);
+        await logActivity(task.teamId, rewardTag, rewardUserId);
       }
     }
 
