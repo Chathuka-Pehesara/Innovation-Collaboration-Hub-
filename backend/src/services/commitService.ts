@@ -250,6 +250,156 @@ export const getWeeklyActivity = async (
 };
 
 /**
+ * Parse owner and repo name from a GitHub URL.
+ */
+function parseGitHubRepo(url?: string | null): { owner: string; repo: string } | null {
+  if (!url) return null;
+  const match = url.match(/github\.com\/([^/\s]+)\/([^/\s?#]+)/i);
+  if (!match) return null;
+  return {
+    owner: match[1],
+    repo: match[2].replace(/\.git$/i, ''),
+  };
+}
+
+/**
+ * Fetch live commit analytics from a public GitHub repository.
+ */
+async function fetchGitHubCommitAnalytics(
+  projectId: string,
+  githubUrl: string
+): Promise<CommitAnalytics | null> {
+  const parsed = parseGitHubRepo(githubUrl);
+  if (!parsed) return null;
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    const resp = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}/commits?per_page=100`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'CoHub-Innovation-Platform',
+        },
+        signal: controller.signal,
+      }
+    );
+    clearTimeout(timeout);
+
+    if (!resp.ok) return null;
+    const rawCommits: any[] = (await resp.json()) as any[];
+    if (!Array.isArray(rawCommits) || rawCommits.length === 0) return null;
+
+    const byAuthor = new Map<
+      string,
+      {
+        userId: string;
+        userName: string;
+        avatarUrl: string | null;
+        commits: { createdAt: string }[];
+        lastCommitDate: Date;
+      }
+    >();
+
+    const recentCommits = rawCommits.slice(0, 10).map((item) => {
+      const authorName =
+        item.commit?.author?.name || item.author?.login || 'GitHub Contributor';
+      const avatarUrl = item.author?.avatar_url || null;
+      const dateStr = item.commit?.author?.date || new Date().toISOString();
+      return {
+        id: item.sha,
+        userId: item.author?.login || authorName,
+        userName: authorName,
+        avatarUrl,
+        message: (item.commit?.message || '').split('\n')[0] || 'Commit',
+        filesChanged: 1,
+        additions: 0,
+        deletions: 0,
+        createdAt: dateStr,
+      };
+    });
+
+    const countsByDay = new Map<string, number>();
+
+    for (const item of rawCommits) {
+      const loginOrEmail =
+        item.author?.login ||
+        item.commit?.author?.email ||
+        item.commit?.author?.name ||
+        'contributor';
+      const userName =
+        item.commit?.author?.name || item.author?.login || 'GitHub Contributor';
+      const avatarUrl = item.author?.avatar_url || null;
+      const dateStr = item.commit?.author?.date || new Date().toISOString();
+      const dateObj = new Date(dateStr);
+      const dayKey = dateObj.toISOString().split('T')[0];
+
+      countsByDay.set(dayKey, (countsByDay.get(dayKey) || 0) + 1);
+
+      const existing = byAuthor.get(loginOrEmail);
+      if (existing) {
+        existing.commits.push({ createdAt: dateStr });
+        if (dateObj > existing.lastCommitDate) existing.lastCommitDate = dateObj;
+      } else {
+        byAuthor.set(loginOrEmail, {
+          userId: loginOrEmail,
+          userName,
+          avatarUrl,
+          commits: [{ createdAt: dateStr }],
+          lastCommitDate: dateObj,
+        });
+      }
+    }
+
+    const topContributors: CommitStats[] = Array.from(byAuthor.values())
+      .sort((a, b) => b.commits.length - a.commits.length)
+      .slice(0, 10)
+      .map((entry, idx) => ({
+        userId: entry.userId,
+        userName: entry.userName,
+        avatarUrl: entry.avatarUrl,
+        commitCount: entry.commits.length,
+        additions: 0,
+        deletions: 0,
+        filesChanged: entry.commits.length,
+        lastCommitDate: entry.lastCommitDate,
+        rank: idx + 1,
+        streak: calculateStreak(entry.commits),
+      }));
+
+    // Build 5-week activity heatmap
+    const totalDays = 35;
+    const startDate = new Date();
+    startDate.setHours(0, 0, 0, 0);
+    startDate.setDate(startDate.getDate() - (totalDays - 1));
+    const weeklyActivity: WeeklyActivityDay[] = [];
+    for (let i = 0; i < totalDays; i++) {
+      const current = new Date(startDate);
+      current.setDate(startDate.getDate() + i);
+      const isoDate = current.toISOString().split('T')[0];
+      weeklyActivity.push({
+        date: isoDate,
+        label: current.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        weekday: current.toLocaleDateString('en-US', { weekday: 'short' }),
+        count: countsByDay.get(isoDate) || 0,
+      });
+    }
+
+    return {
+      projectId,
+      totalCommits: rawCommits.length,
+      totalContributors: byAuthor.size,
+      topContributors,
+      recentCommits,
+      weeklyActivity,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Get detailed analytics for a project
  */
 export const getProjectCommitAnalytics = async (projectId: string): Promise<CommitAnalytics> => {
@@ -258,6 +408,21 @@ export const getProjectCommitAnalytics = async (projectId: string): Promise<Comm
     const totalCommits = await prisma.commit.count({
       where: { projectId },
     });
+
+    // If no local commits logged yet, try fetching live analytics from the project's GitHub repo
+    if (totalCommits === 0) {
+      const project = (await prisma.project.findUnique({
+        where: { id: projectId },
+        select: { id: true, githubUrl: true } as any,
+      })) as any;
+
+      if (project?.githubUrl) {
+        const ghAnalytics = await fetchGitHubCommitAnalytics(projectId, project.githubUrl);
+        if (ghAnalytics) {
+          return ghAnalytics;
+        }
+      }
+    }
 
     // Get unique contributors
     const contributors = await prisma.commit.findMany({

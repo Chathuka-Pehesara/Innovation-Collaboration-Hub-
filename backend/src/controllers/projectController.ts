@@ -47,7 +47,7 @@ export const createProject = async (req: Request, res: Response, next: NextFunct
       return;
     }
 
-    const { title, description, categoryId, teamSize, imageUrl, status } = req.body;
+    const { title, description, categoryId, teamSize, imageUrl, githubUrl, status } = req.body;
     const parsedTeamSize = parseInt(teamSize);
     const normalizedStatus = normalizeProjectStatus(status) || ProjectStatus.DRAFT;
     const project = await prisma.project.create({
@@ -56,6 +56,7 @@ export const createProject = async (req: Request, res: Response, next: NextFunct
         description,
         status: normalizedStatus,
         imageUrl: imageUrl || null,
+        githubUrl: githubUrl ? String(githubUrl).trim() : null,
         categoryId: categoryId || null,
         ownerId: userId,
         teamSize: !isNaN(parsedTeamSize) ? parsedTeamSize : 1,
@@ -221,7 +222,7 @@ export const updateProject = async (req: AuthRequest, res: Response, next: NextF
       return;
     }
 
-    const { title, description, categoryId, teamSize, imageUrl, status } = req.body;
+    const { title, description, categoryId, teamSize, imageUrl, githubUrl, status } = req.body;
     const parsedTeamSize = teamSize ? parseInt(teamSize) : undefined;
     const normalizedStatus = normalizeProjectStatus(status);
     const project = await prisma.project.update({
@@ -231,6 +232,7 @@ export const updateProject = async (req: AuthRequest, res: Response, next: NextF
         description,
         status: normalizedStatus,
         imageUrl: imageUrl === undefined ? undefined : (imageUrl || null),
+        githubUrl: githubUrl === undefined ? undefined : (githubUrl ? String(githubUrl).trim() : null),
         categoryId: categoryId === undefined ? undefined : (categoryId || null),
         teamSize: parsedTeamSize !== undefined && !isNaN(parsedTeamSize) ? parsedTeamSize : undefined
       } as any
