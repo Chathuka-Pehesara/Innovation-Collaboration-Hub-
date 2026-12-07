@@ -29,12 +29,36 @@ const getNotificationTransporter = () => {
 
 const transporter = getNotificationTransporter();
 
+const UUID_REGEX = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+
 // GET /notifications/:userId
 export const getUserNotifications = async (userId: string) => {
-  return prisma.notification.findMany({
+  const notifications = await prisma.notification.findMany({
     where: { userId },
     orderBy: { createdAt: 'desc' }
   });
+
+  // Resolve any raw user UUIDs in historical notification messages to real user names
+  const ids = new Set<string>();
+  for (const n of notifications) {
+    const matches = n.message.match(UUID_REGEX);
+    if (matches) {
+      for (const m of matches) ids.add(m);
+    }
+  }
+
+  if (ids.size === 0) return notifications;
+
+  const users = await prisma.user.findMany({
+    where: { id: { in: Array.from(ids) } },
+    select: { id: true, name: true }
+  });
+  const nameMap = new Map(users.map((u) => [u.id.toLowerCase(), u.name]));
+
+  return notifications.map((n) => ({
+    ...n,
+    message: n.message.replace(UUID_REGEX, (id) => nameMap.get(id.toLowerCase()) || id)
+  }));
 };
 
 // PUT /notifications/:userId/:notifId/read
