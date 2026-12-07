@@ -29,6 +29,7 @@ interface SkillBadgeProps {
   name: string;
   level?: string;
   score?: number;
+  showXp?: boolean;
   className?: string;
 }
 
@@ -98,7 +99,7 @@ function getTierFromXp(xp: number): { key: SkillTierKey; label: string; pillClas
   };
 }
 
-export function SkillBadge({ name, score, className = '' }: SkillBadgeProps) {
+export function SkillBadge({ name, score, showXp = true, className = '' }: SkillBadgeProps) {
   const SkillIcon = getSkillIcon(name);
   const hasScore = score !== undefined && score !== null;
   const tierInfo = hasScore ? getTierFromXp(score) : null;
@@ -115,7 +116,7 @@ export function SkillBadge({ name, score, className = '' }: SkillBadgeProps) {
         <span className="text-sm font-bold text-[#0B1F44] group-hover:text-white transition-colors truncate block">
           {name}
         </span>
-        {hasScore && (
+        {showXp && hasScore && (
           <span className="text-[11px] font-semibold text-slate-500 group-hover:text-blue-200 transition-colors block leading-tight">
             {score} XP
           </span>

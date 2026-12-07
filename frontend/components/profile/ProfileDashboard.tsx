@@ -15,7 +15,6 @@ import AvatarUpload from './AvatarUpload';
 import SkillsManager from './SkillsManager';
 import { SkillBadge } from './SkillBadge';
 import ProfileBadges from './ProfileBadges';
-import PortfolioManager from './PortfolioManager';
 import AvailabilitySettings from './AvailabilitySettings';
 import LoadingSkeleton from '@/components/LoadingSkeleton';
 import EmptyState from '@/components/EmptyState';
@@ -24,7 +23,6 @@ import {
   User,
   Edit3,
   Code2,
-  Briefcase,
   Calendar,
   Award,
   Clock,
@@ -33,7 +31,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-type ProfileTab = 'overview' | 'edit' | 'skills' | 'portfolio' | 'achievements' | 'availability';
+type ProfileTab = 'overview' | 'edit' | 'skills' | 'achievements' | 'availability';
 
 interface ProfileDashboardProps {
   userId: string;
@@ -82,7 +80,6 @@ export default function ProfileDashboard({
     { id: 'overview', label: 'Overview', Icon: User },
     { id: 'edit', label: 'Edit Profile', Icon: Edit3 },
     { id: 'skills', label: 'Skills', Icon: Code2 },
-    { id: 'portfolio', label: 'Portfolio', Icon: Briefcase },
     { id: 'achievements', label: 'Achievements', Icon: Trophy },
     { id: 'availability', label: 'Availability', Icon: Calendar },
   ];
@@ -93,7 +90,6 @@ export default function ProfileDashboard({
           (t) =>
             t.id === 'overview' ||
             t.id === 'skills' ||
-            t.id === 'portfolio' ||
             t.id === 'achievements'
         )
       : mode === 'settings'
@@ -436,22 +432,6 @@ export default function ProfileDashboard({
                   setProfile((prev) => (prev ? { ...prev, skills } : prev));
                   fetchProfile();
                 }}
-              />
-            </motion.div>
-          )}
-
-          {/* Portfolio Tab */}
-          {activeTab === 'portfolio' && (
-            <motion.div
-              key="portfolio"
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 16 }}
-              transition={{ duration: 0.25 }}
-            >
-              <PortfolioManager
-                userId={userId}
-                onItemsUpdate={(items) => setProfile({ ...profile, portfolioItems: items })}
               />
             </motion.div>
           )}
