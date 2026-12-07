@@ -16,7 +16,6 @@ import { useAuthStore } from '@/lib/authStore';
 import { AvatarWithFallback } from '@/components/profile/AvatarWithFallback';
 import { SkillBadge } from '@/components/profile/SkillBadge';
 import { AvailabilityDisplay } from '@/components/profile/AvailabilityDisplay';
-import { SocialLinks } from '@/components/profile/SocialLinks';
 import CoHubXpIcon from '@/components/ui/CoHubXpIcon';
 import AchievementEmblem from '@/components/ui/AchievementEmblem';
 import {
@@ -30,7 +29,14 @@ import {
   Edit3,
   MessageSquare,
   Trophy,
+  Github,
+  Linkedin,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
+
+const SKILLS_PAGE_SIZE = 4;
+const BADGES_PAGE_SIZE = 4;
 
 interface EarnedBadge {
   id: string;
@@ -48,6 +54,8 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [badges, setBadges] = useState<EarnedBadge[]>([]);
+  const [skillsPage, setSkillsPage] = useState(1);
+  const [badgesPage, setBadgesPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -119,17 +127,6 @@ export default function ProfilePage() {
           </button>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {profile.portfolioUrl && (
-              <a
-                href={profile.portfolioUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] !text-white text-xs font-semibold shadow-sm transition-all hover:-translate-y-0.5"
-              >
-                <ExternalLink size={14} />
-                <span>Visit Portfolio</span>
-              </a>
-            )}
             {isOwner ? (
               <Link
                 href="/settings"
@@ -154,12 +151,14 @@ export default function ProfilePage() {
         <div className="relative z-10 flex flex-col sm:flex-row gap-6 items-start sm:items-center">
           <div className="relative shrink-0">
             <div className="rounded-full p-1 bg-gradient-to-br from-blue-200 to-white/60 shadow-lg">
-              <AvatarWithFallback
-                src={profile.avatarUrl}
-                name={profile.name}
-                size="lg"
-                className="rounded-full"
-              />
+              <div className="rounded-full overflow-hidden">
+                <AvatarWithFallback
+                  src={profile.avatarUrl}
+                  name={profile.name}
+                  size="lg"
+                  className="!rounded-full"
+                />
+              </div>
             </div>
             <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#0B1F44] border-2 border-white flex items-center justify-center text-amber-400 shadow-xs">
               <Award size={14} />
@@ -183,13 +182,68 @@ export default function ProfilePage() {
               {profile.bio || 'Collaborating on campus innovation projects.'}
             </p>
 
-            <div className="pt-1 flex flex-wrap items-center gap-4">
-              <SocialLinks
-                github={profile.githubUrl}
-                linkedin={profile.linkedinUrl}
-                portfolio={profile.portfolioUrl}
-                twitter={profile.twitterUrl}
-              />
+            <div className="pt-2 flex flex-wrap items-center gap-2.5">
+              {profile.portfolioUrl ? (
+                <a
+                  href={profile.portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] !text-white text-xs font-semibold shadow-sm transition-all hover:-translate-y-0.5"
+                >
+                  <ExternalLink size={13} />
+                  <span>Visit Portfolio</span>
+                </a>
+              ) : (
+                <span
+                  title="Portfolio not linked yet"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 text-slate-400 border border-white/10 text-xs font-semibold cursor-not-allowed select-none"
+                >
+                  <ExternalLink size={13} />
+                  <span>Visit Portfolio</span>
+                </span>
+              )}
+
+              {profile.githubUrl ? (
+                <a
+                  href={profile.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Visit GitHub"
+                  aria-label="Visit GitHub"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] flex items-center justify-center shadow-sm transition-all hover:-translate-y-0.5"
+                >
+                  <Github size={16} />
+                </a>
+              ) : (
+                <span
+                  title="GitHub not linked yet"
+                  aria-label="GitHub not linked"
+                  className="w-9 h-9 rounded-full bg-white/10 text-slate-400 border border-white/10 flex items-center justify-center cursor-not-allowed select-none"
+                >
+                  <Github size={16} />
+                </span>
+              )}
+
+              {profile.linkedinUrl ? (
+                <a
+                  href={profile.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Visit LinkedIn"
+                  aria-label="Visit LinkedIn"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0A66C2] flex items-center justify-center shadow-sm transition-all hover:-translate-y-0.5"
+                >
+                  <Linkedin size={16} />
+                </a>
+              ) : (
+                <span
+                  title="LinkedIn not linked yet"
+                  aria-label="LinkedIn not linked"
+                  className="w-9 h-9 rounded-full bg-white/10 text-slate-400 border border-white/10 flex items-center justify-center cursor-not-allowed select-none"
+                >
+                  <Linkedin size={16} />
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -246,31 +300,75 @@ export default function ProfilePage() {
 
       {/* Main 2-Column Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Left: Skills + Achievements */}
+        {/* Left: Paginated Skills + Paginated Achievements */}
         <div className="lg:col-span-2 space-y-6">
           <section className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
-              <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
-                <Code2 size={16} />
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+                  <Code2 size={16} />
+                </div>
+                <h2 className="text-base font-bold text-[#0B1F44]">Skills</h2>
               </div>
-              <h2 className="text-base font-bold text-[#0B1F44]">Skills</h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-xs font-bold">
+                {profile.skills.length}
+              </span>
             </div>
 
             {profile.skills.length === 0 ? (
               <p className="text-slate-400 text-sm italic">No skills listed yet.</p>
-            ) : (
-              <div className="flex flex-wrap gap-2.5">
-                {profile.skills.map((skill) => (
-                  <SkillBadge
-                    key={skill.id}
-                    name={skill.name}
-                    level={skill.level}
-                    score={skill.score}
-                    showXp={false}
-                  />
-                ))}
-              </div>
-            )}
+            ) : (() => {
+              const totalPages = Math.max(1, Math.ceil(profile.skills.length / SKILLS_PAGE_SIZE));
+              const safePage = Math.min(skillsPage, totalPages);
+              const pagedSkills = profile.skills.slice(
+                (safePage - 1) * SKILLS_PAGE_SIZE,
+                safePage * SKILLS_PAGE_SIZE
+              );
+
+              return (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {pagedSkills.map((skill) => (
+                      <SkillBadge
+                        key={skill.id}
+                        name={skill.name}
+                        level={skill.level}
+                        score={skill.score}
+                        showXp={false}
+                        className="w-full"
+                      />
+                    ))}
+                  </div>
+                  {totalPages > 1 && (
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-xs text-slate-500 font-medium">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSkillsPage((p) => Math.max(1, p - 1))}
+                          disabled={safePage === 1}
+                          className="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        >
+                          <ChevronLeft size={14} />
+                          <span>Prev</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSkillsPage((p) => Math.min(totalPages, p + 1))}
+                          disabled={safePage === totalPages}
+                          className="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        >
+                          <span>Next</span>
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </section>
 
           <section className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
@@ -288,27 +386,65 @@ export default function ProfilePage() {
 
             {badges.length === 0 ? (
               <p className="text-slate-400 text-sm italic">No achievement badges earned yet.</p>
-            ) : (
-              <div className="flex flex-wrap gap-3">
-                {badges.map((badge) => (
-                  <div
-                    key={badge.id}
-                    title={badge.description}
-                    className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 hover:border-[#2563EB]/40 transition-all"
-                  >
-                    <AchievementEmblem emblem={badge.icon} size={38} />
-                    <div className="min-w-0">
-                      <p className="text-xs font-extrabold text-[#0B1F44] leading-snug">
-                        {badge.name}
-                      </p>
-                      <p className="text-[10px] font-semibold text-slate-500">
-                        {badge.category || badge.tier}
-                      </p>
-                    </div>
+            ) : (() => {
+              const totalPages = Math.max(1, Math.ceil(badges.length / BADGES_PAGE_SIZE));
+              const safePage = Math.min(badgesPage, totalPages);
+              const pagedBadges = badges.slice(
+                (safePage - 1) * BADGES_PAGE_SIZE,
+                safePage * BADGES_PAGE_SIZE
+              );
+
+              return (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {pagedBadges.map((badge) => (
+                      <div
+                        key={badge.id}
+                        title={badge.description}
+                        className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 hover:border-[#2563EB]/40 transition-all"
+                      >
+                        <AchievementEmblem emblem={badge.icon} size={40} />
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-[#0B1F44] leading-snug truncate">
+                            {badge.name}
+                          </p>
+                          <p className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                            {badge.category || badge.tier}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
+                  {totalPages > 1 && (
+                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-xs text-slate-500 font-medium">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setBadgesPage((p) => Math.max(1, p - 1))}
+                          disabled={safePage === 1}
+                          className="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        >
+                          <ChevronLeft size={14} />
+                          <span>Prev</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBadgesPage((p) => Math.min(totalPages, p + 1))}
+                          disabled={safePage === totalPages}
+                          className="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        >
+                          <span>Next</span>
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </section>
         </div>
 
