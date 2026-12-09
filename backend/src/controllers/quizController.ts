@@ -152,23 +152,30 @@ export const evaluateQuiz = async (req: Request, res: Response, next: NextFuncti
           userId,
           skillId,
           level: SkillLevel.BEGINNER,
-          score: xpEarned,
+          score: ENTRY_SKILL_XP,
         },
       });
 
-      if (xpEarned > 0) {
-        await awardUserXpAndSyncLevel(userId, xpEarned);
+      // Award +10 User XP if first time passing OR if user record didn't receive entry XP yet
+      const currentUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { xp: true },
+      });
+      const shouldAwardUserXp = xpEarned > 0 || (currentUser && currentUser.xp < ENTRY_SKILL_XP);
+
+      if (shouldAwardUserXp) {
+        await awardUserXpAndSyncLevel(userId, ENTRY_SKILL_XP);
       }
     }
 
-    const badgesEarned = passed ? await awardSkillBadges(userId, skill.name, xpEarned) : [];
+    const badgesEarned = passed ? await awardSkillBadges(userId, skill.name, ENTRY_SKILL_XP) : [];
 
     res.json({
       passed,
       score,
       correctCount,
       total: questions.length,
-      xpEarned,
+      xpEarned: passed ? ENTRY_SKILL_XP : 0,
       skill,
       badgesEarned,
     });

@@ -192,6 +192,7 @@ export const sendTeamMessage = async (teamId: string, userId: string, content: s
   const teamMembers = await prisma.teamMember.findMany({
     where: { teamId }
   });
+  const senderName = message.sender?.name || 'a teammate';
 
   const recipients = teamMembers.filter(m => m.userId !== userId);
   for (const recipient of recipients) {
@@ -199,7 +200,7 @@ export const sendTeamMessage = async (teamId: string, userId: string, content: s
       recipient.userId,
       'TEAM_MESSAGE',
       'New Team Message',
-      `You have a new message in your team chat from ${userId}`,
+      `You have a new message in your team chat from ${senderName}`,
       teamId
     );
   }
@@ -261,11 +262,12 @@ export const sendDMMessage = async (activeUserId: string, targetUserId: string, 
   }
 
   // Trigger notification for the recipient
+  const senderName = message.sender?.name || 'a user';
   await notificationService.createNotification(
     targetUserId,
     'DM_MESSAGE',
     'New Direct Message',
-    `You have a new direct message from ${activeUserId}`,
+    `You have a new direct message from ${senderName}`,
     activeUserId
   );
 
@@ -390,13 +392,19 @@ export const saveChatFile = async (
 
   const chat = await prisma.chat.findUnique({ where: { id: chatId } });
 
+  const fileSender = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true }
+  });
+  const senderName = fileSender?.name || 'a teammate';
+
   const recipients = participants.filter(p => p.userId !== userId);
   for (const recipient of recipients) {
     await notificationService.createNotification(
       recipient.userId,
       chat?.isGroup ? 'TEAM_MESSAGE' : 'DM_MESSAGE',
       chat?.isGroup ? 'New Team File Shared' : 'New File Shared in DM',
-      `File shared: "${fileName}" by ${userId}`,
+      `File shared: "${fileName}" by ${senderName}`,
       chat?.teamId || userId
     );
   }

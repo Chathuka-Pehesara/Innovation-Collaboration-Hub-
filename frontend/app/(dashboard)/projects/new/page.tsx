@@ -22,6 +22,7 @@ export default function NewProjectPage() {
         description: formData.description,
         status: formData.status,
         imageUrl: formData.imageUrl || undefined,
+        githubUrl: formData.githubUrl,
         categoryId: formData.categoryId,
         teamSize: formData.teamSize
       });

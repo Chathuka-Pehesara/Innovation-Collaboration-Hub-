@@ -3,7 +3,7 @@ import { getCategories } from '@/lib/api';
 import { generateDescriptionApi, refineDescriptionApi } from '@/lib/api/aiApi';
 import TagInput from './TagInput';
 import CustomSelect from './ui/CustomSelect';
-import { PenLine, SlidersHorizontal, Loader2, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react';
+import { PenLine, SlidersHorizontal, Loader2, CheckCircle2, AlertCircle, Image as ImageIcon, Github } from 'lucide-react';
 
 const COVER_PRESETS = [
   { label: 'AI & Tech', url: '/project-cover-1.jpg' },
@@ -15,6 +15,7 @@ export interface ProjectInitialData {
   title?: string;
   description?: string;
   imageUrl?: string;
+  githubUrl?: string;
   categoryId?: string;
   status?: string;
   teamSize?: number;
@@ -26,6 +27,7 @@ export interface ProjectFormData {
   title: string;
   description: string;
   imageUrl: string;
+  githubUrl: string;
   categoryId: string | null;
   status: string;
   teamSize: number;
@@ -37,6 +39,7 @@ interface FormErrors {
   title?: string;
   description?: string;
   categoryId?: string;
+  githubUrl?: string;
 }
 
 interface Category {
@@ -54,6 +57,7 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
   const [title, setTitle] = useState(initialData.title || '');
   const [description, setDescription] = useState(initialData.description || '');
   const [imageUrl, setImageUrl] = useState(initialData.imageUrl || '/project-cover-1.jpg');
+  const [githubUrl, setGithubUrl] = useState(initialData.githubUrl || '');
   const [categoryId, setCategoryId] = useState(initialData.categoryId || '');
   const [status, setStatus] = useState(initialData.status || 'Draft');
   const [teamSize, setTeamSize] = useState<number | string>(initialData.teamSize || 1);
@@ -79,6 +83,7 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
     if (initialData.title !== undefined) setTitle(initialData.title);
     if (initialData.description !== undefined) setDescription(initialData.description);
     if (initialData.imageUrl !== undefined) setImageUrl(initialData.imageUrl || '/project-cover-1.jpg');
+    if (initialData.githubUrl !== undefined) setGithubUrl(initialData.githubUrl || '');
     if (initialData.categoryId !== undefined) setCategoryId(initialData.categoryId || '');
     if (initialData.status !== undefined) setStatus(initialData.status || 'Draft');
     if (initialData.teamSize !== undefined) setTeamSize(initialData.teamSize || 1);
@@ -86,6 +91,7 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
     initialData.title,
     initialData.description,
     initialData.imageUrl,
+    initialData.githubUrl,
     initialData.categoryId,
     initialData.status,
     initialData.teamSize,
@@ -147,6 +153,11 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
     if (title.trim().length < 5) newErrors.title = 'Title must be at least 5 characters long.';
     if (description.trim().length < 20) newErrors.description = 'Description must be at least 20 characters long.';
     if (!categoryId) newErrors.categoryId = 'Please select a category.';
+    if (!githubUrl.trim()) {
+      newErrors.githubUrl = 'GitHub repository URL is required.';
+    } else if (!/^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+/i.test(githubUrl.trim())) {
+      newErrors.githubUrl = 'Enter a valid GitHub repository URL (e.g., https://github.com/owner/repo).';
+    }
     
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -159,6 +170,7 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
       title,
       description,
       imageUrl: imageUrl.trim(),
+      githubUrl: githubUrl.trim(),
       categoryId: categoryId || null,
       status,
       teamSize: typeof teamSize === 'string' ? parseInt(teamSize) || 1 : teamSize,
@@ -316,6 +328,33 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
           onChange={setSkillsInput} 
           placeholder="Frontend, Python, UI Design..." 
         />
+      </div>
+
+      {/* Required GitHub Repository Link */}
+      <div>
+        <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5 flex items-center gap-2">
+          <Github size={15} className="text-[#2563EB]" />
+          <span>GitHub Repository URL <span className="text-rose-500">*</span></span>
+        </label>
+        <input
+          type="url"
+          value={githubUrl}
+          onChange={(e) => {
+            setGithubUrl(e.target.value);
+            setErrors((prev) => ({ ...prev, githubUrl: '' }));
+          }}
+          placeholder="https://github.com/username/repository"
+          className={`w-full glass-input px-4 py-3 text-sm ${
+            errors.githubUrl ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''
+          }`}
+        />
+        {errors.githubUrl ? (
+          <p className="text-red-500 text-xs font-medium mt-1.5">{errors.githubUrl}</p>
+        ) : (
+          <p className="text-slate-500 text-xs mt-1.5">
+            Required for Contributor Commit Rankings and team repository access.
+          </p>
+        )}
       </div>
 
       {/* Project Cover Image */}

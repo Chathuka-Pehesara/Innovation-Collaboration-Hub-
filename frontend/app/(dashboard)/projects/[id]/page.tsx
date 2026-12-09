@@ -29,6 +29,7 @@ import {
   X,
   Clock,
   Edit3,
+  Github,
 } from 'lucide-react';
 
 interface MemberUser {
@@ -50,6 +51,7 @@ interface Project {
   title: string;
   description: string;
   imageUrl?: string | null;
+  githubUrl?: string | null;
   status: string;
   teamSize: number;
   ownerId: string;
@@ -190,6 +192,7 @@ export default function ProjectDetailsPage() {
         description: formData.description,
         status: formData.status,
         imageUrl: formData.imageUrl || null,
+        githubUrl: formData.githubUrl || null,
         categoryId: formData.categoryId,
         teamSize: formData.teamSize,
       });
@@ -309,6 +312,17 @@ export default function ProjectDetailsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {project.githubUrl && (
+              <a
+                href={project.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
+              >
+                <Github size={15} />
+                <span>GitHub Repo</span>
+              </a>
+            )}
             {!isOwner && !isMember && (
               <>
                 <button
@@ -645,6 +659,7 @@ export default function ProjectDetailsPage() {
                 title: project.title,
                 description: project.description,
                 imageUrl: project.imageUrl || undefined,
+                githubUrl: project.githubUrl || undefined,
                 categoryId: project.categoryId || project.category?.id || '',
                 status:
                   project.status === 'IN_PROGRESS' || project.status === 'OPEN'
