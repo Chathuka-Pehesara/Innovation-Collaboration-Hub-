@@ -19,7 +19,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
             Privacy Policy
           </Link>
           <Link
-            href="#"
+            href="/terms"
             className="hover:text-[#0B1F44] transition-colors hover:underline underline-offset-4"
           >
             Terms of Service
@@ -114,7 +114,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
         <div className="flex flex-wrap justify-center gap-5 text-xs text-[var(--text-secondary)] font-medium">
           <span suppressHydrationWarning>&copy; {new Date().getFullYear()} Co Hub. All rights reserved.</span>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Privacy Policy</Link>
-          <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>
+          <Link href="/terms" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>
         </div>
       </div>
     </div>

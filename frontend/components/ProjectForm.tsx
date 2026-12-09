@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { getCategories } from '@/lib/api';
 import { generateDescriptionApi, refineDescriptionApi } from '@/lib/api/aiApi';
 import TagInput from './TagInput';
@@ -339,7 +340,11 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
           <p className="text-red-500 text-xs font-medium mt-1.5">{errors.githubUrl}</p>
         ) : (
           <p className="text-slate-500 text-xs mt-1.5">
-            Required for Contributor Commit Rankings and team repository access.
+            Required for Contributor Commit Rankings. By linking a repository, you agree to our{' '}
+            <Link href="/terms" className="text-[#2563EB] font-semibold hover:underline">
+              Terms of Service
+            </Link>
+            .
           </p>
         )}
       </div>
