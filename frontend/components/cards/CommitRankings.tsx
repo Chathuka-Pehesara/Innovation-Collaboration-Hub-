@@ -48,7 +48,7 @@ export default function CommitRankings({ projectId }: CommitRankingsProps) {
       try {
         setLoading(true);
         setError(null);
-        const { data } = await api.get(`/projects/${projectId}/commits/analytics`);
+        const { data } = await api.get(`/commits/projects/${projectId}/commits/analytics`);
         setAnalytics(data);
       } catch (err: any) {
         if (err.response?.status === 404) {

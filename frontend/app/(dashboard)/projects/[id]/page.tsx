@@ -312,9 +312,9 @@ export default function ProjectDetailsPage() {
                   rel="noopener noreferrer"
                   title="Visit GitHub Repository"
                   aria-label="Visit GitHub Repository"
-                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white !text-white hover:text-[#0B1F44] border border-white/20 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shrink-0"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] flex items-center justify-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 shrink-0"
                 >
-                  <Github size={16} />
+                  <Github size={16} className="text-[#0B1F44]" />
                 </a>
               )}
 
@@ -428,16 +428,6 @@ export default function ProjectDetailsPage() {
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
-                <span className="text-slate-500 font-semibold flex items-center gap-2">
-                  <Users size={14} className="text-[#2563EB]" />
-                  <span>Target Team Size</span>
-                </span>
-                <span className="text-[#0B1F44] font-bold text-sm whitespace-nowrap">
-                  {joinedMembers.length} / {project.teamSize} members
-                </span>
-              </div>
-
               {/* Joined Members List */}
               <div className="space-y-2">
                 <span className="text-slate-500 font-semibold block">
@@ -630,7 +620,10 @@ export default function ProjectDetailsPage() {
               </div>
               <h3 className="text-base font-bold text-[#0B1F44]">Contributor Commit Rankings</h3>
             </div>
-            <CommitRankings projectId={project.id} />
+            <CommitRankings
+              key={`${project.id}-${project.githubUrl || ''}`}
+              projectId={project.id}
+            />
           </div>
         </div>
       </div>

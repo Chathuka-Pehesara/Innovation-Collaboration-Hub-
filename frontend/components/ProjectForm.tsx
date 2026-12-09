@@ -299,19 +299,6 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm font-semibold text-[#0B1F44] mb-1.5">Team Size</label>
-          <input
-            required
-            type="number"
-            min="1"
-            value={teamSize}
-            onChange={(e) => setTeamSize(e.target.value === '' ? '' : parseInt(e.target.value))}
-            className="w-full glass-input px-4 py-3 text-sm"
-            placeholder="e.g., 4"
-          />
-        </div>
-
-        <div>
           <TagInput 
             label="Tags"
             tags={tagsInput} 
@@ -319,15 +306,15 @@ export default function ProjectForm({ initialData = {}, onSubmit, isSubmitting }
             placeholder="React, AI, Sustainability..." 
           />
         </div>
-      </div>
 
-      <div>
-        <TagInput 
-          label="Required Skills"
-          tags={skillsInput} 
-          onChange={setSkillsInput} 
-          placeholder="Frontend, Python, UI Design..." 
-        />
+        <div>
+          <TagInput 
+            label="Required Skills"
+            tags={skillsInput} 
+            onChange={setSkillsInput} 
+            placeholder="Frontend, Python, UI Design..." 
+          />
+        </div>
       </div>
 
       {/* Required GitHub Repository Link */}

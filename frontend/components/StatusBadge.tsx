@@ -1,8 +1,9 @@
 const statusColors: Record<string, string> = {
-  DRAFT: 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700',
-  OPEN: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 border-blue-600/30',
-  IN_PROGRESS: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-600/30',
-  COMPLETED: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-600/30',
+  DRAFT: 'bg-slate-100 text-slate-700 border-slate-200/90',
+  OPEN: 'bg-[#EFF6FF] text-[#2563EB] border-blue-200',
+  IN_PROGRESS: 'bg-[#EFF6FF] text-[#2563EB] border-blue-200',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  ARCHIVED: 'bg-slate-100 text-slate-500 border-slate-200',
 };
 
 interface StatusBadgeProps {
@@ -11,12 +12,18 @@ interface StatusBadgeProps {
 }
 
 export default function StatusBadge({ status, className = '' }: StatusBadgeProps) {
-  const normalizedStatus = status.toUpperCase().replace(' ', '_');
+  const normalizedStatus = status.toUpperCase().replace(/\s+/g, '_');
   const colorClass = statusColors[normalizedStatus] || statusColors.DRAFT;
-  
+  const label =
+    normalizedStatus === 'IN_PROGRESS'
+      ? 'Open / In Progress'
+      : normalizedStatus.replace('_', ' ');
+
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium border ${colorClass} ${className}`}>
-      {status.replace('_', ' ')}
+    <span
+      className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold tracking-wide border ${colorClass} ${className}`}
+    >
+      {label}
     </span>
   );
 }
