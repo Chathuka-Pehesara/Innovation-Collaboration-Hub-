@@ -15,14 +15,33 @@ import { Profile, updateProfile } from '@/lib/api/profileApi';
 import Toast from '@/components/Toast';
 import CustomSelect from '@/components/ui/CustomSelect';
 
+const optionalUrl = z
+  .string()
+  .trim()
+  .optional()
+  .or(z.literal(''))
+  .refine(
+    (val) => {
+      if (!val) return true;
+      const withProto = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+      try {
+        new URL(withProto);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Must be a valid URL (e.g., https://github.com/username)' }
+  );
+
 const editProfileSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters').max(80),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
   bio: z.string().max(500, 'Bio must not exceed 500 characters').optional().or(z.literal('')),
-  specialization: z.enum(['AI', 'IT', 'Cybersecurity', 'Networking', 'Other']).optional(),
-  githubUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
-  linkedinUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
-  portfolioUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
-  twitterUrl: z.string().url('Must be a valid URL').optional().or(z.literal('')),
+  specialization: z.string().optional().or(z.literal('')),
+  githubUrl: optionalUrl,
+  linkedinUrl: optionalUrl,
+  portfolioUrl: optionalUrl,
+  twitterUrl: optionalUrl,
 });
 
 type EditProfileInput = z.infer<typeof editProfileSchema>;
@@ -57,15 +76,45 @@ export default function EditProfileForm({ profile, userId, onSuccess }: EditProf
     },
   });
 
+  useEffect(() => {
+    reset({
+      name: profile.name,
+      bio: profile.bio || '',
+      specialization: profile.specialization || '',
+      githubUrl: profile.githubUrl || '',
+      linkedinUrl: profile.linkedinUrl || '',
+      portfolioUrl: profile.portfolioUrl || '',
+      twitterUrl: profile.twitterUrl || '',
+    });
+  }, [profile, reset]);
+
+  const normalizeOptionalUrl = (val?: string) => {
+    const trimmed = (val || '').trim();
+    if (!trimmed) return '';
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  };
+
   const onSubmit = async (data: EditProfileInput) => {
     setIsLoading(true);
     try {
-      const updated = await updateProfile(userId, data);
+      const payload = {
+        name: data.name.trim(),
+        bio: data.bio?.trim() || '',
+        specialization: data.specialization || undefined,
+        githubUrl: normalizeOptionalUrl(data.githubUrl),
+        linkedinUrl: normalizeOptionalUrl(data.linkedinUrl),
+        portfolioUrl: normalizeOptionalUrl(data.portfolioUrl),
+        twitterUrl: normalizeOptionalUrl(data.twitterUrl),
+      };
+      const updated = await updateProfile(userId, payload);
       setToast({ message: 'Profile updated successfully', type: 'success' });
       onSuccess?.(updated);
-      reset(data);
-    } catch (error) {
-      setToast({ message: 'Failed to update profile', type: 'error' });
+      reset({ ...payload, specialization: payload.specialization || '' });
+    } catch (error: any) {
+      setToast({
+        message: error?.response?.data?.message || 'Failed to update profile',
+        type: 'error',
+      });
       console.error(error);
     } finally {
       setIsLoading(false);

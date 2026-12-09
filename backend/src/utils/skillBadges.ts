@@ -1,4 +1,4 @@
-import { BadgeTier, TaskStatus } from '@prisma/client';
+import { BadgeTier, SkillLevel, TaskStatus } from '@prisma/client';
 import prisma from '../lib/prisma';
 
 export const PLATINUM_SKILL_XP = 800;
@@ -91,21 +91,39 @@ export async function awardProjectMatchingSkillXp(
 ): Promise<number> {
   if (!userId || projectSkillIds.length === 0 || xpPerSkill <= 0) return 0;
 
-  const matchingUserSkills = await prisma.userSkill.findMany({
-    where: { userId, skillId: { in: projectSkillIds } },
-    include: { skill: true },
+  const projectSkills = await prisma.skill.findMany({
+    where: { id: { in: projectSkillIds } },
+    select: { id: true, name: true },
   });
 
-  for (const us of matchingUserSkills) {
-    const newSkillScore = us.score + xpPerSkill;
-    await prisma.userSkill.update({
-      where: { id: us.id },
-      data: { score: newSkillScore },
+  for (const skill of projectSkills) {
+    const existing = await prisma.userSkill.findUnique({
+      where: { userId_skillId: { userId, skillId: skill.id } },
     });
-    await awardSkillBadges(userId, us.skill.name, newSkillScore);
+
+    const newSkillScore = (existing?.score ?? 0) + xpPerSkill;
+
+    if (existing) {
+      await prisma.userSkill.update({
+        where: { id: existing.id },
+        data: { score: newSkillScore },
+      });
+    } else {
+      // Auto-add skill from real project contribution; entry test is skipped/blocked thereafter
+      await prisma.userSkill.create({
+        data: {
+          userId,
+          skillId: skill.id,
+          level: SkillLevel.BEGINNER,
+          score: newSkillScore,
+        },
+      });
+    }
+
+    await awardSkillBadges(userId, skill.name, newSkillScore);
   }
 
-  const totalDelta = matchingUserSkills.length * xpPerSkill;
+  const totalDelta = projectSkills.length * xpPerSkill;
   if (totalDelta > 0) {
     await awardUserXpAndSyncLevel(userId, totalDelta);
   }
