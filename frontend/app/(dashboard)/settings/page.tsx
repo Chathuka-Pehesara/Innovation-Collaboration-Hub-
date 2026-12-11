@@ -15,16 +15,30 @@ import { useAuthStore } from '@/lib/authStore';
 export default function SettingsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const { user } = useAuthStore();
+  const { user, token: storeToken } = useAuthStore();
 
   useEffect(() => {
-    // Get user ID from localStorage or fallback to store user ID
-    const storedUserId = localStorage.getItem('userId') || user?.id;
-    if (storedUserId) {
-      setUserId(storedUserId);
+    let resolvedId: string | undefined;
+    const activeToken = storeToken || (typeof window !== 'undefined' ? localStorage.getItem('token') : null);
+    if (activeToken) {
+      try {
+        const payload = JSON.parse(atob(activeToken.split('.')[1]));
+        resolvedId = payload.userId || payload.id;
+      } catch {
+        // ignore malformed token
+      }
+    }
+    if (!resolvedId) {
+      resolvedId = user?.id || (typeof window !== 'undefined' ? localStorage.getItem('userId') || undefined : undefined);
+    }
+    if (resolvedId) {
+      setUserId(resolvedId);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('userId', resolvedId);
+      }
     }
     setLoading(false);
-  }, [user]);
+  }, [user?.id, storeToken]);
 
   if (loading) return <div className="p-8 text-center text-gray-400">Loading settings...</div>;
 

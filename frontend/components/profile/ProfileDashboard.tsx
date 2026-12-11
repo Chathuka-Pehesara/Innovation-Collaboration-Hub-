@@ -10,8 +10,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Profile, getProfile } from '@/lib/api/profileApi';
-import EditProfileForm from './EditProfileForm';
 import AvatarUpload from './AvatarUpload';
+import EditProfileForm from './EditProfileForm';
 import SkillsManager from './SkillsManager';
 import { SkillBadge } from './SkillBadge';
 import ProfileBadges from './ProfileBadges';
