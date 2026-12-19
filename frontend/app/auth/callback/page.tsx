@@ -68,12 +68,13 @@ function AuthCallbackHandler() {
         setShowTransition(true);
         router.prefetch(path);
         
-        // Fallback in case video fails to load or play
+        // Smoothly transition to target path after GIF intro animation (> 5s)
         setTimeout(() => {
-          if (!isFadingOut) {
+          setIsFadingOut(true);
+          setTimeout(() => {
             router.push(path);
-          }
-        }, 15000); // Increased timeout to allow full video playback
+          }, 700);
+        }, 5600);
       } catch (err) {
         console.error('Error parsing OAuth user payload', err);
         window.location.replace('/login?error=oauth_parse_error');
@@ -104,21 +105,54 @@ function AuthCallbackHandler() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: isFadingOut ? 0 : 1 }}
-          transition={{ duration: 0.8, ease: "easeInOut" }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black"
+          transition={{ duration: 0.7, ease: 'easeInOut' }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white px-6"
         >
-          <video 
-            ref={videoRef}
-            src="/Logo CH.mp4" 
-            playsInline
-            className="w-full h-full object-cover"
-            onEnded={() => {
-              setIsFadingOut(true);
-              setTimeout(() => {
-                router.push(targetPath || '/dashboard');
-              }, 800);
-            }}
-          />
+          {/* Centered transparent intro_lion GIF */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+            className="flex flex-col items-center w-full max-w-sm"
+          >
+            <img
+              src="/gif/intro_lion.gif"
+              alt="Co Hub Intro"
+              className="w-56 h-56 sm:w-64 sm:h-64 object-contain"
+              style={{
+                maskImage: 'radial-gradient(ellipse 50% 50% at center, black 62%, transparent 100%)',
+                WebkitMaskImage: 'radial-gradient(ellipse 50% 50% at center, black 62%, transparent 100%)',
+              }}
+            />
+
+            {/* Creative, professional progress bar (5.4s) */}
+            <div className="mt-8 w-full max-w-[280px]">
+              <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200/80">
+                <motion.div
+                  initial={{ width: '0%' }}
+                  animate={{ width: '100%' }}
+                  transition={{ duration: 5.4, ease: [0.22, 1, 0.36, 1] }}
+                  className="relative h-full overflow-hidden rounded-full bg-[#0B1F44]"
+                >
+                  <motion.div
+                    animate={{ x: ['-100%', '100%'] }}
+                    transition={{ duration: 1.25, ease: 'linear', repeat: Infinity }}
+                    className="absolute inset-0 bg-[linear-gradient(90deg,transparent,rgba(59,130,246,0.75),transparent)]"
+                  />
+                </motion.div>
+              </div>
+              <div className="mt-3 text-center">
+                <motion.span
+                  initial={{ opacity: 0.5 }}
+                  animate={{ opacity: [0.5, 1, 0.5] }}
+                  transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                  className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500"
+                >
+                  Loading
+                </motion.span>
+              </div>
+            </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

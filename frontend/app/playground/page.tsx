@@ -138,10 +138,16 @@ export default function PlaygroundPage() {
 
         {/* Projected Cinema Screen Area inside the black frame */}
         <div
-          className="absolute top-[18%] bottom-[15%] left-[13.8%] right-[13.8%] overflow-hidden bg-gradient-to-b from-[#060E21] via-[#0B1F44] to-[#060E21] text-white"
-          onMouseEnter={() => setPaused(true)}
-          onMouseLeave={() => setPaused(false)}
+          className="absolute top-[18%] bottom-[15%] left-[13.8%] right-[13.8%] overflow-hidden bg-gradient-to-b from-[#060E21] via-[#0B1F44] to-[#060E21] text-white cursor-pointer"
+          onClick={() => setPaused((p) => !p)}
+          title={paused ? 'Click to resume credits' : 'Click to pause credits'}
         >
+          {/* Transparent cat GIF integrated into the left empty space of the screen */}
+          <img
+            src="/gif/misskalem-cat.gif"
+            alt="Cat mascot"
+            className="pointer-events-none absolute left-3 sm:left-6 bottom-0 z-20 h-14 sm:h-20 w-auto object-contain opacity-90 drop-shadow-[0_0_18px_rgba(59,130,246,0.22)]"
+          />
           {/* Subtle Projector Beam Glow */}
           <div
             aria-hidden="true"
