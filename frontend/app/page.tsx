@@ -7,6 +7,7 @@ import {
   Lightbulb,
   MessageSquare,
   ArrowRight,
+  LogIn,
   Code2,
   BarChart3,
   CheckCircle2,
@@ -22,8 +23,11 @@ import Magnetic from '@/components/ui/Magnetic';
 import Logo from '@/components/ui/Logo';
 import Footer from '@/components/layout/Footer';
 import HeroTeamIllustration from '@/components/ui/HeroTeamIllustration';
+import { useAuthStore } from '@/lib/authStore';
 
 export default function LandingPage() {
+  const { token, user } = useAuthStore();
+  const protectedHref = (path: string) => (token && user ? path : '/login');
   const containerVariants = {
     hidden: { opacity: 0 },
     show: {
@@ -88,29 +92,33 @@ export default function LandingPage() {
           />
         </Link>
 
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-          <Link href="/explore" className="hover:text-[#0B1F44] transition-colors">
-            Explore
+        <nav className="hidden md:flex items-center gap-1 rounded-full border border-slate-200/80 bg-white/80 p-1 text-sm font-medium text-slate-600 shadow-xs backdrop-blur-md">
+          <Link
+            href={protectedHref('/explore')}
+            className="rounded-full px-4 py-1.5 transition-all hover:bg-blue-50 hover:text-[#2563EB]"
+          >
+            Features
           </Link>
-          <Link href="/students" className="hover:text-[#0B1F44] transition-colors">
-            Innovators
+          <Link
+            href={protectedHref('/dashboard')}
+            className="rounded-full px-4 py-1.5 transition-all hover:bg-blue-50 hover:text-[#2563EB]"
+          >
+            Workspace
           </Link>
-          <Link href="/match" className="hover:text-[#0B1F44] transition-colors">
-            Matching
-          </Link>
-          <Link href="/messages" className="hover:text-[#0B1F44] transition-colors">
-            Mentorship
-          </Link>
-          <Link href="/leaderboard" className="hover:text-[#0B1F44] transition-colors">
-            Leaderboard
+          <Link
+            href={protectedHref('/students')}
+            className="rounded-full px-4 py-1.5 transition-all hover:bg-blue-50 hover:text-[#2563EB]"
+          >
+            Departments
           </Link>
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/login"
-            className="text-slate-600 hover:text-[#0B1F44] text-sm font-semibold px-3 py-2 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-sm font-semibold text-[#0B1F44] shadow-xs transition-all hover:border-[#2563EB]/40 hover:bg-blue-50/70 hover:text-[#2563EB]"
           >
+            <LogIn size={15} />
             Sign In
           </Link>
           <Magnetic>
@@ -139,7 +147,6 @@ export default function LandingPage() {
               variants={itemVariants}
               className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-[#0B1F44]/10 backdrop-blur-md shadow-xs"
             >
-              <span className="w-2 h-2 rounded-full bg-[#2563EB] animate-pulse" />
               <span className="text-[#0B1F44] text-xs font-bold tracking-wide uppercase">
                 Collaborate &amp; Innovate
               </span>
@@ -193,7 +200,7 @@ export default function LandingPage() {
               </Magnetic>
               <Magnetic>
                 <Link
-                  href="/students"
+                  href={protectedHref('/students')}
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm font-semibold text-[#0B1F44] bg-white/80 hover:bg-white border border-slate-200 hover:border-[#2563EB]/40 shadow-xs transition-all duration-200"
                 >
                   Browse Innovators
@@ -254,7 +261,7 @@ export default function LandingPage() {
                   </div>
                   <div className="mt-6 flex justify-end">
                     <Link
-                      href={feat.href}
+                      href={protectedHref(feat.href)}
                       aria-label={`Go to ${feat.title}`}
                       className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#0B1F44] text-[#0B1F44] hover:text-white flex items-center justify-center transition-colors duration-200"
                     >
@@ -306,7 +313,7 @@ export default function LandingPage() {
             <div className="pt-3">
               <Magnetic>
                 <Link
-                  href="/dashboard"
+                  href={protectedHref('/dashboard')}
                   className="inline-flex items-center gap-2 bg-[#0B1F44] hover:bg-[#16336B] text-white font-semibold px-6 py-3 rounded-full text-sm shadow-sm transition-all duration-200 hover:-translate-y-0.5"
                 >
                   Explore the Platform
@@ -373,7 +380,7 @@ export default function LandingPage() {
                     </p>
                   </div>
                   <Link
-                    href="/match"
+                    href={protectedHref('/match')}
                     className="shrink-0 px-3 py-1.5 rounded-lg bg-white text-[#0B1F44] text-[11px] font-bold hover:bg-blue-50 transition-colors"
                   >
                     Open &rarr;

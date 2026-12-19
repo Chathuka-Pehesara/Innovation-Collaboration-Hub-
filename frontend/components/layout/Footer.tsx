@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { Github, Twitter, Linkedin, Mail, ArrowRight, Layers } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
+import { useAuthStore } from '@/lib/authStore';
 
 export default function Footer({ compact = false }: { compact?: boolean }) {
+  const { token, user } = useAuthStore();
+  const isAuthenticated = Boolean(token && user);
   if (compact) {
     return (
       <footer className="w-full mt-auto shrink-0 border-t border-slate-200/80 pt-5 pb-2 px-1">
@@ -84,7 +87,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               { name: 'Settings', href: '/settings' },
             ].map((item) => (
               <li key={item.name}>
-                <Link href={item.href} className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors duration-200 inline-flex items-center gap-1.5 font-medium">
+                <Link href={isAuthenticated ? item.href : '/login'} className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors duration-200 inline-flex items-center gap-1.5 font-medium">
                   {item.name}
                 </Link>
               </li>

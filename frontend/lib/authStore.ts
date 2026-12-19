@@ -63,6 +63,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initializeSession: async () => {
     // Called once on high-level app wrappers to secure token on reload silently bridging via Secure HttpOnly cookie
     if (typeof window === 'undefined') return;
+
+    // Do not silently restore a session if the user has signed out (no local user record)
+    if (!get().user) {
+      set({ token: null });
+      return;
+    }
     
     if (initPromise) {
       return initPromise;
