@@ -209,22 +209,20 @@ export default function DashboardPage() {
       {/* Hero Banner + Overlapping 5 Quick Cards */}
       <div>
         <section className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#EFF6FF] via-[#F8FAFC] to-[#DBEAFE]/80 border border-slate-200/80 px-7 pt-8 pb-16 md:px-10 md:pt-10 md:pb-20 shadow-xs">
-          {/* Campus Backdrop */}
-          <div
-            className="hidden md:block absolute inset-y-0 right-0 w-[55%] bg-cover bg-center opacity-35 pointer-events-none"
-            style={{
-              backgroundImage: "url('/auth-bg.jpg')",
-              maskImage: 'linear-gradient(to left, rgba(0,0,0,0.9) 35%, transparent 100%)',
-              WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,0.9) 35%, transparent 100%)',
-            }}
-          />
-
           {/* Subtle Co Hub Accent Arc */}
           <div className="hidden lg:block absolute -top-24 right-24 w-80 h-80 rounded-full bg-[#2563EB]/10 blur-3xl pointer-events-none" />
 
+          {/* Right-side transparent isometric studio diorama */}
+          <div className="hidden md:flex items-center justify-end absolute right-6 lg:right-12 top-1/2 -translate-y-1/2 z-10 pointer-events-none select-none">
+            <img
+              src="/dashboard-hero-iso.png"
+              alt="Co Hub isometric collaboration workspace"
+              className="w-[260px] lg:w-[330px] h-auto object-contain drop-shadow-[0_14px_28px_rgba(11,31,68,0.08)]"
+            />
+          </div>
+
           <div className="relative z-10 max-w-xl space-y-3.5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 border border-blue-200/80 text-[11px] font-bold uppercase tracking-wider text-[#2563EB] shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
               Co Hub Workspace
             </span>
             <h1 className="text-3xl md:text-[2.5rem] font-extrabold text-[#0B1F44] tracking-tight leading-[1.12] font-display">
@@ -413,7 +411,7 @@ export default function DashboardPage() {
                           })}
                         </div>
                         <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
-                          {joinedMembers.length}/{project.teamSize} joined
+                          {joinedMembers.length} joined
                         </span>
                       </div>
                       <span className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] group-hover:bg-[#0B1F44] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">

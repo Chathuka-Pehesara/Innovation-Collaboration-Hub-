@@ -387,7 +387,7 @@ export default function ExplorePage() {
                         })}
                       </div>
                       <span className="text-xs font-medium text-slate-500 whitespace-nowrap">
-                        {joinedMembers.length}/{proj.teamSize} joined
+                        {joinedMembers.length} joined
                       </span>
                     </div>
 

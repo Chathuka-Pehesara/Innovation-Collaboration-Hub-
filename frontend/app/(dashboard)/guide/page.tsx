@@ -153,6 +153,100 @@ export default function HubGuidePage() {
         </div>
       </section>
 
+      {/* Section 0: Start Here — 5-Step Journey for New Members */}
+      <section className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-7 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#0B1F44] text-white flex items-center justify-center">
+              <Compass size={19} />
+            </div>
+            <div>
+              <h2 className="text-lg font-extrabold text-[#0B1F44] font-display">
+                New Here? How Co Hub Works in 5 Steps
+              </h2>
+              <p className="text-xs text-slate-500">
+                Follow this roadmap from setting up your profile to leading real campus projects.
+              </p>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#2563EB] text-[11px] font-bold uppercase tracking-wider">
+            Start Here
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          {[
+            {
+              step: '01',
+              title: 'Set Up Your Profile',
+              desc: 'Add your bio, specialization, GitHub, LinkedIn, and portfolio links so teams can find you and track real commits.',
+              href: '/settings',
+              cta: 'Open Settings',
+              Icon: ShieldCheck,
+            },
+            {
+              step: '02',
+              title: 'Verify Your Skills',
+              desc: 'Take a one-time 5-question check per skill. Passing adds it to your profile with +10 XP and unlocks skill growth.',
+              href: '/profile',
+              cta: 'Verify Skills',
+              Icon: ClipboardCheck,
+            },
+            {
+              step: '03',
+              title: 'Explore or Launch',
+              desc: 'Browse Open projects to join, or publish your own with a required public GitHub repository link.',
+              href: '/explore',
+              cta: 'Explore Projects',
+              Icon: Compass,
+            },
+            {
+              step: '04',
+              title: 'Match & Collaborate',
+              desc: 'Use AI Team Matching to invite students to a specific project, manage invitations, and coordinate inside Team Chat.',
+              href: '/match',
+              cta: 'Team Matching',
+              Icon: Users,
+            },
+            {
+              step: '05',
+              title: 'Build, Earn XP & Rank',
+              desc: 'Complete Kanban tasks, push commits, finish projects, unlock Platinum skill crests, and climb the Leaderboard.',
+              href: '/leaderboard',
+              cta: 'Leaderboard',
+              Icon: Award,
+            },
+          ].map(({ step, title, desc, href, cta, Icon }) => (
+            <div
+              key={step}
+              className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-[#F8FAFC] p-4 hover:bg-white hover:border-[#2563EB]/40 hover:shadow-sm transition-all"
+            >
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center justify-center rounded-lg bg-[#0B1F44] px-2 py-0.5 text-[11px] font-extrabold text-white tracking-wider">
+                    STEP {step}
+                  </span>
+                  <Icon size={16} className="text-[#2563EB]" />
+                </div>
+                <h3 className="text-sm font-extrabold text-[#0B1F44] font-display leading-snug">
+                  {title}
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {desc}
+                </p>
+              </div>
+              <Link
+                href={href}
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:text-[#0B1F44] transition-colors"
+              >
+                <span>{cta}</span>
+                <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Section 1: How Overall User Level Works */}
       <section className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-7 shadow-xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
