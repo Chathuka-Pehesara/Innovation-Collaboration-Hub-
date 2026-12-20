@@ -274,22 +274,31 @@ async function fetchGitHubCommitAnalytics(
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
-    const resp = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}/commits?per_page=100`,
-      {
-        headers: {
-          Accept: 'application/vnd.github+json',
-          'User-Agent': 'CoHub-Innovation-Platform',
-        },
-        signal: controller.signal,
-      }
-    );
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'CoHub-Innovation-Platform',
+    };
+
+    const [commitsResp, contributorsResp] = await Promise.all([
+      fetch(
+        `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}/commits?per_page=100`,
+        { headers, signal: controller.signal }
+      ),
+      fetch(
+        `https://api.github.com/repos/${encodeURIComponent(parsed.owner)}/${encodeURIComponent(parsed.repo)}/contributors?per_page=100`,
+        { headers, signal: controller.signal }
+      ),
+    ]);
     clearTimeout(timeout);
 
-    if (!resp.ok) return null;
-    const rawCommits: any[] = (await resp.json()) as any[];
+    if (!commitsResp.ok) return null;
+    const rawCommits: any[] = (await commitsResp.json()) as any[];
     if (!Array.isArray(rawCommits) || rawCommits.length === 0) return null;
+
+    const rawContributors: any[] = contributorsResp.ok
+      ? ((await contributorsResp.json()) as any[])
+      : [];
 
     const byAuthor = new Map<
       string,
@@ -352,21 +361,75 @@ async function fetchGitHubCommitAnalytics(
       }
     }
 
-    const topContributors: CommitStats[] = Array.from(byAuthor.values())
-      .sort((a, b) => b.commits.length - a.commits.length)
+    const hubUsers = await prisma.user.findMany({
+      where: {
+        OR: [
+          { githubUsername: { not: null } },
+          { githubUrl: { not: null } },
+        ],
+      },
+      select: { id: true, name: true, avatarUrl: true, githubUsername: true, githubUrl: true },
+    });
+
+    const ghLoginToHubUser = new Map<string, { id: string; name: string; avatarUrl: string | null }>();
+    for (const u of hubUsers) {
+      if (u.githubUsername) {
+        ghLoginToHubUser.set(u.githubUsername.toLowerCase(), u);
+      }
+      if (u.githubUrl) {
+        const m = u.githubUrl.match(/github\.com\/([^/\s?#]+)/i);
+        if (m?.[1]) {
+          ghLoginToHubUser.set(m[1].toLowerCase(), u);
+        }
+      }
+    }
+
+    // Merge lifetime contribution counts from /contributors when available
+    const lifetimeContributors = Array.isArray(rawContributors) && rawContributors.length > 0
+      ? rawContributors.map((c) => {
+          const login = c.login || 'contributor';
+          const recentEntry = byAuthor.get(login);
+          return {
+            userId: login,
+            userName: recentEntry?.userName || login,
+            avatarUrl: c.avatar_url || recentEntry?.avatarUrl || null,
+            commitCount: Number(c.contributions) || recentEntry?.commits.length || 0,
+            commits: recentEntry?.commits || [],
+            lastCommitDate: recentEntry?.lastCommitDate || new Date(),
+          };
+        })
+      : Array.from(byAuthor.values()).map((entry) => ({
+          userId: entry.userId,
+          userName: entry.userName,
+          avatarUrl: entry.avatarUrl,
+          commitCount: entry.commits.length,
+          commits: entry.commits,
+          lastCommitDate: entry.lastCommitDate,
+        }));
+
+    const totalLifetimeCommits =
+      Array.isArray(rawContributors) && rawContributors.length > 0
+        ? rawContributors.reduce((sum, c) => sum + (Number(c.contributions) || 0), 0)
+        : rawCommits.length;
+
+    const topContributors: CommitStats[] = lifetimeContributors
+      .sort((a, b) => b.commitCount - a.commitCount)
       .slice(0, 10)
-      .map((entry, idx) => ({
-        userId: entry.userId,
-        userName: entry.userName,
-        avatarUrl: entry.avatarUrl,
-        commitCount: entry.commits.length,
-        additions: 0,
-        deletions: 0,
-        filesChanged: entry.commits.length,
-        lastCommitDate: entry.lastCommitDate,
-        rank: idx + 1,
-        streak: calculateStreak(entry.commits),
-      }));
+      .map((entry, idx) => {
+        const matchedUser = ghLoginToHubUser.get(entry.userId.toLowerCase());
+        return {
+          userId: matchedUser?.id || entry.userId,
+          userName: matchedUser?.name || entry.userName,
+          avatarUrl: matchedUser?.avatarUrl || entry.avatarUrl,
+          commitCount: entry.commitCount,
+          additions: 0,
+          deletions: 0,
+          filesChanged: entry.commitCount,
+          lastCommitDate: entry.lastCommitDate,
+          rank: idx + 1,
+          streak: calculateStreak(entry.commits),
+        };
+      });
 
     // Build 5-week activity heatmap
     const totalDays = 35;
@@ -388,8 +451,8 @@ async function fetchGitHubCommitAnalytics(
 
     return {
       projectId,
-      totalCommits: rawCommits.length,
-      totalContributors: byAuthor.size,
+      totalCommits: totalLifetimeCommits,
+      totalContributors: lifetimeContributors.length,
       topContributors,
       recentCommits,
       weeklyActivity,
@@ -411,13 +474,13 @@ export const getProjectCommitAnalytics = async (projectId: string): Promise<Comm
 
     // If no local commits logged yet, try fetching live analytics from the project's GitHub repo
     if (totalCommits === 0) {
-      const project = (await prisma.project.findUnique({
-        where: { id: projectId },
-        select: { id: true, githubUrl: true } as any,
-      })) as any;
+      const rows = await prisma.$queryRaw<Array<{ githubUrl: string | null }>>`
+        SELECT "githubUrl" FROM "Project" WHERE id = ${projectId} LIMIT 1
+      `;
+      const githubUrl = rows[0]?.githubUrl;
 
-      if (project?.githubUrl) {
-        const ghAnalytics = await fetchGitHubCommitAnalytics(projectId, project.githubUrl);
+      if (githubUrl) {
+        const ghAnalytics = await fetchGitHubCommitAnalytics(projectId, githubUrl);
         if (ghAnalytics) {
           return ghAnalytics;
         }

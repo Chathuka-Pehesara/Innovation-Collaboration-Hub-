@@ -11,12 +11,27 @@ export default function MyProfilePage() {
   const { user } = useAuthStore();
 
   useEffect(() => {
-    const storedUserId = localStorage.getItem('userId') || user?.id;
-    if (storedUserId) {
-      setUserId(storedUserId);
+    let resolvedId = user?.id;
+    if (!resolvedId && typeof window !== 'undefined') {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          resolvedId = payload.userId || payload.id;
+        } catch {
+          // ignore malformed token
+        }
+      }
+      if (!resolvedId) {
+        resolvedId = localStorage.getItem('userId') || undefined;
+      }
+    }
+    if (resolvedId) {
+      setUserId(resolvedId);
+      localStorage.setItem('userId', resolvedId);
     }
     setLoading(false);
-  }, [user]);
+  }, [user?.id]);
 
   if (loading) {
     return <div className="p-8 text-center text-slate-500 text-sm">Loading profile...</div>;

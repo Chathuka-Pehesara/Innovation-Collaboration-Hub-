@@ -32,10 +32,6 @@ export default function RegisterPage() {
       {/* Form */}
       <RegisterForm />
 
-      {/* Terms Footer */}
-      <p className="text-center text-xs text-slate-500 mt-5">
-        By creating an account, you agree to collaborate responsibly within the Co Hub community.
-      </p>
     </div>
   );
 }

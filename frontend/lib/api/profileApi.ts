@@ -97,7 +97,8 @@ export const updateProfile = async (
     twitterUrl?: string;
   }
 ): Promise<Profile> => {
-  const response = await apiClient.put(`/profile/${userId}`, data);
+  const targetId = userId && userId !== 'undefined' ? userId : 'me';
+  const response = await apiClient.put(`/profile/${targetId}`, data);
   return response.data.profile || response.data;
 };
 

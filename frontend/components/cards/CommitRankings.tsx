@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
-import Toast from '@/components/Toast';
+import {
+  Trophy,
+  GitCommitHorizontal,
+  Users,
+  BarChart3,
+  Clock,
+  Flame,
+  FileCode2,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 
 interface CommitStats {
   streak: number;
@@ -37,28 +47,29 @@ interface CommitRankingsProps {
   projectId: string;
 }
 
+const CONTRIBUTORS_PAGE_SIZE = 4;
+
 export default function CommitRankings({ projectId }: CommitRankingsProps) {
   const [analytics, setAnalytics] = useState<CommitAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'rankings' | 'timeline' | 'heatmap'>('rankings');
+  const [rankingsPage, setRankingsPage] = useState(1);
 
   useEffect(() => {
     const fetchCommitAnalytics = async () => {
       try {
         setLoading(true);
         setError(null);
-        const { data } = await api.get(`/projects/${projectId}/commits/analytics`);
+        const { data } = await api.get(`/commits/projects/${projectId}/commits/analytics`);
         setAnalytics(data);
+        setRankingsPage(1);
       } catch (err: any) {
         if (err.response?.status === 404) {
           setAnalytics(null);
           setError(null);
         } else {
-          const message =
-            err.response?.data?.error || 'Failed to load commit analytics';
-          setError(message);
-          console.error('Error fetching commit analytics:', err);
+          setError(err.response?.data?.error || 'Failed to load commit analytics');
         }
       } finally {
         setLoading(false);
@@ -70,344 +81,335 @@ export default function CommitRankings({ projectId }: CommitRankingsProps) {
     }
   }, [projectId]);
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+  const formatDate = (dateString: string) =>
+    new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
     });
-  };
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleTimeString('en-US', {
+  const formatTime = (dateString: string) =>
+    new Date(dateString).toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
     });
-  };
 
-  const getMedalColor = (rank: number) => {
-    if (rank === 1) return 'text-yellow-500';
-    if (rank === 2) return 'text-gray-400';
-    if (rank === 3) return 'text-orange-400';
-    return 'text-gray-300';
-  };
-
-  const getMedalIcon = (rank: number) => {
-    return `#${rank}`;
+  const getRankBadgeStyle = (rank: number) => {
+    if (rank === 1) {
+      return 'bg-amber-400/20 text-amber-700 border-amber-300';
+    }
+    if (rank === 2) {
+      return 'bg-slate-200/80 text-slate-700 border-slate-300';
+    }
+    if (rank === 3) {
+      return 'bg-orange-100 text-orange-800 border-orange-200';
+    }
+    return 'bg-[#EFF6FF] text-[#2563EB] border-blue-200/70';
   };
 
   const getHeatmapColor = (count: number, maxCount: number) => {
     if (count === 0) return 'bg-slate-100 text-slate-400 border border-slate-200';
-    if (maxCount <= 1) return 'bg-indigo-500 text-white border border-indigo-400';
-    if (count / maxCount >= 0.75) return 'bg-indigo-700 text-white border border-indigo-600';
-    if (count / maxCount >= 0.5) return 'bg-indigo-500 text-white border border-indigo-400';
-    if (count / maxCount >= 0.25) return 'bg-indigo-300 text-indigo-900 border border-indigo-300';
-    return 'bg-indigo-100 text-indigo-900 border border-indigo-200';
+    if (maxCount <= 1) return 'bg-[#2563EB] text-white border border-[#2563EB]';
+    const ratio = count / maxCount;
+    if (ratio >= 0.75) return 'bg-[#0B1F44] text-white border border-[#0B1F44]';
+    if (ratio >= 0.5) return 'bg-[#2563EB] text-white border border-[#2563EB]';
+    if (ratio >= 0.25) return 'bg-blue-300 text-[#0B1F44] border border-blue-300';
+    return 'bg-[#EFF6FF] text-[#2563EB] border border-blue-200';
   };
 
   const heatmapData = analytics?.weeklyActivity || [];
-  const heatmapRows = [] as WeeklyActivityDay[][];
+  const heatmapRows: WeeklyActivityDay[][] = [];
   for (let i = 0; i < heatmapData.length; i += 7) {
     heatmapRows.push(heatmapData.slice(i, i + 7));
   }
-  const maxHeatmapCount = Math.max(...heatmapData.map(day => day.count), 1);
+  const maxHeatmapCount = Math.max(...heatmapData.map((day) => day.count), 1);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="w-8 h-8 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-24 rounded-2xl bg-slate-100 animate-pulse" />
+          ))}
+        </div>
+        <div className="h-44 rounded-2xl bg-slate-100 animate-pulse" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <Toast
-        message={error}
-        type="error"
-        duration={5000}
-        onClose={() => setError(null)}
-      />
+      <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs font-medium text-rose-700">
+        {error}
+      </div>
     );
   }
 
-  if (!analytics) {
+  if (!analytics || analytics.totalCommits === 0) {
     return (
-      <div className="p-8 text-center text-gray-500">
+      <div className="py-10 text-center text-sm text-slate-500">
         No commit data available
       </div>
     );
   }
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(analytics.topContributors.length / CONTRIBUTORS_PAGE_SIZE)
+  );
+  const safePage = Math.min(rankingsPage, totalPages);
+  const pagedContributors = analytics.topContributors.slice(
+    (safePage - 1) * CONTRIBUTORS_PAGE_SIZE,
+    safePage * CONTRIBUTORS_PAGE_SIZE
+  );
+
   return (
-    <div className="space-y-6">
-      {/* Header Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-xl border border-indigo-200">
-          <div className="text-sm font-semibold text-indigo-600 mb-2">
-            Total Commits
+    <div className="space-y-5">
+      {/* Summary Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="rounded-2xl bg-gradient-to-br from-[#081632] to-[#17397D] p-4 text-white shadow-xs flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
+              Total Commits
+            </p>
+            <p className="text-2xl font-extrabold !text-white mt-1 leading-none">
+              {analytics.totalCommits.toLocaleString()}
+            </p>
+            <p className="text-[11px] text-blue-200/80 mt-1">Across repository</p>
           </div>
-          <div className="text-3xl font-bold text-indigo-900">
-            {analytics.totalCommits}
+          <div className="w-10 h-10 rounded-xl bg-white/15 text-amber-300 flex items-center justify-center shrink-0">
+            <GitCommitHorizontal size={18} />
           </div>
-          <p className="text-xs text-indigo-600 mt-2">Across all contributors</p>
         </div>
 
-        <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-xl border border-purple-200">
-          <div className="text-sm font-semibold text-purple-600 mb-2">
-            Contributors
+        <div className="rounded-2xl bg-[#F8FAFC] border border-slate-200/80 p-4 flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Contributors
+            </p>
+            <p className="text-2xl font-extrabold text-[#0B1F44] mt-1 leading-none">
+              {analytics.totalContributors}
+            </p>
+            <p className="text-[11px] text-slate-500 mt-1">Active repo authors</p>
           </div>
-          <div className="text-3xl font-bold text-purple-900">
-            {analytics.totalContributors}
+          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+            <Users size={18} />
           </div>
-          <p className="text-xs text-purple-600 mt-2">Active team members</p>
-        </div>
-
-        <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-6 rounded-xl border border-green-200">
-          <div className="text-sm font-semibold text-green-600 mb-2">
-            Avg Commits
-          </div>
-          <div className="text-3xl font-bold text-green-900">
-            {analytics.totalContributors > 0
-              ? Math.round(analytics.totalCommits / analytics.totalContributors)
-              : 0}
-          </div>
-          <p className="text-xs text-green-600 mt-2">Per contributor</p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-4 border-b border-gray-200">
+      {/* Co Hub Pill Tabs */}
+      <div className="inline-flex flex-wrap items-center p-1 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 gap-1">
         <button
+          type="button"
           onClick={() => setActiveTab('rankings')}
-          className={`px-4 py-3 font-semibold transition-all ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'rankings'
-              ? 'text-indigo-600 border-b-2 border-indigo-600'
-              : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-[#0B1F44] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#0B1F44]'
           }`}
         >
-          🏆 Top Contributors
+          <Trophy size={13} />
+          <span>Top Contributors</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('timeline')}
-          className={`px-4 py-3 font-semibold transition-all ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'timeline'
-              ? 'text-indigo-600 border-b-2 border-indigo-600'
-              : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-[#0B1F44] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#0B1F44]'
           }`}
         >
-          📅 Recent Activity
+          <Clock size={13} />
+          <span>Recent Commits</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('heatmap')}
-          className={`px-4 py-3 font-semibold transition-all ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'heatmap'
-              ? 'text-indigo-600 border-b-2 border-indigo-600'
-              : 'text-gray-600 hover:text-gray-900'
+              ? 'bg-[#0B1F44] text-white shadow-xs'
+              : 'text-slate-600 hover:text-[#0B1F44]'
           }`}
         >
-          🔥 Weekly Heatmap
+          <Flame size={13} />
+          <span>Weekly Heatmap</span>
         </button>
       </div>
 
-      {/* Rankings Tab */}
+      {/* Tab 1: Compact Paginated Contributor Rankings */}
       {activeTab === 'rankings' && (
         <div className="space-y-3">
-          {analytics.topContributors.length > 0 ? (
-            analytics.topContributors.map((contributor, index) => (
-              <div
-                key={contributor.userId}
-                className="flex items-center gap-4 p-4 bg-gradient-to-r from-gray-50 to-white border border-gray-200 rounded-lg hover:border-indigo-300 hover:shadow-md transition-all"
-              >
-                {/* Rank Medal */}
-                <div
-                  className={`flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 font-bold text-lg ${getMedalColor(
-                    contributor.rank
-                  )}`}
-                >
-                  {getMedalIcon(contributor.rank)}
-                </div>
+          {pagedContributors.length > 0 ? (
+            <>
+              <div className="space-y-2.5">
+                {pagedContributors.map((contributor) => (
+                  <div
+                    key={contributor.userId}
+                    className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] hover:bg-white hover:border-[#2563EB]/40 hover:shadow-sm px-4 py-3 transition-all flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-xl border text-xs font-extrabold flex items-center justify-center shrink-0 ${getRankBadgeStyle(
+                          contributor.rank
+                        )}`}
+                      >
+                        #{contributor.rank}
+                      </span>
 
-                {/* User Info */}
-                <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-1">
-                    {/* User Avatar */}
-                    {contributor.avatarUrl ? (
-                      <img
-                        src={contributor.avatarUrl}
-                        alt={contributor.userName}
-                        className="w-10 h-10 rounded-full object-cover border-2 border-gray-200"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
-                        {contributor.userName.charAt(0).toUpperCase()}
+                      {contributor.avatarUrl ? (
+                        <img
+                          src={contributor.avatarUrl}
+                          alt={contributor.userName}
+                          className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-[#0B1F44] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                          {contributor.userName.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-bold text-[#0B1F44] truncate font-display">
+                          {contributor.userName}
+                        </h4>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 mt-0.5">
+                          <span className="inline-flex items-center gap-1">
+                            <FileCode2 size={11} className="text-[#2563EB]" />
+                            {contributor.filesChanged} files
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={11} className="text-slate-400" />
+                            {formatDate(contributor.lastCommitDate)}
+                          </span>
+                        </div>
                       </div>
-                    )}
-                    {/* User Name */}
-                    <div className="flex-1">
-                      <span className="font-semibold text-gray-900 block">
-                        {contributor.userName}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        ID: {contributor.userId.slice(0, 8)}...
-                      </span>
                     </div>
-                    <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full font-semibold">
-                      Rank #{contributor.rank}
-                    </span>
+
+                    <div className="px-3 py-1.5 rounded-xl bg-[#0B1F44] text-white text-center shrink-0">
+                      <p className="text-sm font-extrabold !text-white leading-none">
+                        {contributor.commitCount}
+                      </p>
+                      <p className="text-[9px] uppercase tracking-wider text-blue-200 mt-0.5">
+                        commits
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex gap-4 text-sm text-gray-600">
-                    <span>💾 {contributor.commitCount} commits</span>
-                    <span>📝 {contributor.filesChanged} files changed</span>
-                    <span className="text-green-600">+{contributor.additions}</span>
-                    <span className="text-red-600">-{contributor.deletions}</span>
-                    {contributor.streak > 0 && (
-                      <span className="text-orange-600 font-semibold">🔥 {contributor.streak} day streak</span>
-                    )}
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    Last commit: {formatDate(contributor.lastCommitDate)} at{' '}
-                    {formatTime(contributor.lastCommitDate)}
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="pt-2 flex items-center justify-between border-t border-slate-100">
+                  <span className="text-xs text-slate-500 font-medium">
+                    Page {safePage} of {totalPages} ({analytics.topContributors.length} contributors)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRankingsPage((p) => Math.max(1, p - 1))}
+                      disabled={safePage === 1}
+                      className="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                    >
+                      <ChevronLeft size={14} />
+                      <span>Prev</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRankingsPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={safePage === totalPages}
+                      className="btn-secondary px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                    >
+                      <span>Next</span>
+                      <ChevronRight size={14} />
+                    </button>
                   </div>
                 </div>
+              )}
+            </>
+          ) : (
+            <div className="py-8 text-center text-sm text-slate-500">
+              No contributors recorded yet.
+            </div>
+          )}
+        </div>
+      )}
 
-                {/* Commit Count Badge */}
-                <div className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-center min-w-max">
-                  <div className="text-2xl font-bold">
-                    {contributor.commitCount}
+      {/* Tab 2: Recent Commits */}
+      {activeTab === 'timeline' && (
+        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+          {analytics.recentCommits.length > 0 ? (
+            analytics.recentCommits.map((commit: any) => (
+              <div
+                key={commit.id}
+                className="flex items-start justify-between gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70"
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  {commit.avatarUrl ? (
+                    <img
+                      src={commit.avatarUrl}
+                      alt={commit.userName}
+                      className="w-8 h-8 rounded-full object-cover shrink-0 mt-0.5"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-[#0B1F44] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      {(commit.userName || 'U').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#0B1F44] truncate">
+                      {commit.message}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      {commit.userName} &bull; {formatDate(commit.createdAt)} at{' '}
+                      {formatTime(commit.createdAt)}
+                    </p>
                   </div>
-                  <div className="text-xs font-semibold">commits</div>
                 </div>
               </div>
             ))
           ) : (
-            <div className="p-8 text-center text-gray-500 bg-gray-50 rounded-lg">
-              No commits yet. Start making contributions! 🚀
+            <div className="py-8 text-center text-sm text-slate-500">
+              No recent commits yet.
             </div>
           )}
         </div>
       )}
 
-      {/* Timeline Tab */}
-      {activeTab === 'timeline' && (
-        <div className="space-y-2">
-          {analytics.recentCommits.length > 0 ? (
-            <div className="space-y-2 max-h-96 overflow-y-auto">
-              {analytics.recentCommits.map((commit, index) => (
-                <div
-                  key={commit.id}
-                  className="flex gap-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg hover:shadow-md transition-all"
-                >
-                  {/* Timeline Dot */}
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="w-3 h-3 bg-indigo-600 rounded-full mt-2" />
-                    {index < analytics.recentCommits.length - 1 && (
-                      <div className="w-0.5 h-12 bg-indigo-200" />
-                    )}
-                  </div>
-
-                  {/* Commit Details */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-semibold text-gray-900">
-                        {commit.message || 'Untitled commit'}
-                      </span>
-                      <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                        by {commit.userName || commit.userId.slice(0, 8)}
-                      </span>
-                    </div>
-                    <div className="flex gap-4 text-xs text-gray-600">
-                      <span>📝 {commit.filesChanged} files</span>
-                      <span className="text-green-600">+{commit.additions}</span>
-                      <span className="text-red-600">-{commit.deletions}</span>
-                    </div>
-                    <div className="text-xs text-gray-500 mt-2">
-                      {formatDate(commit.createdAt)} at{' '}
-                      {formatTime(commit.createdAt)}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="p-8 text-center text-gray-500 bg-gray-50 rounded-lg">
-              No commit activity yet 📭
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Heatmap Tab */}
+      {/* Tab 3: Weekly Heatmap */}
       {activeTab === 'heatmap' && (
-        <div className="space-y-4">
-          {heatmapData.length > 0 ? (
-            <>
-              <div className="flex items-center justify-between text-xs text-gray-500">
-                <span>Last 5 weeks</span>
-                <span>
-                  {heatmapData.filter(day => day.count > 0).length} active days
-                </span>
-              </div>
-
-              <div className="overflow-x-auto">
-                <div className="min-w-[500px] space-y-3">
-                  <div className="grid grid-cols-7 gap-2 text-[10px] text-gray-500">
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
-                      <div key={day} className="text-center font-medium">
-                        {day}
-                      </div>
-                    ))}
-                  </div>
-
-                  {heatmapRows.map((week, weekIndex) => (
-                    <div key={weekIndex} className="grid grid-cols-7 gap-2">
-                      {week.map(day => (
-                        <div
-                          key={day.date}
-                          title={`${day.weekday}, ${day.label} · ${day.count} commit${day.count === 1 ? '' : 's'}`}
-                          className={`flex h-12 items-center justify-center rounded-md text-[10px] font-semibold transition-all ${getHeatmapColor(
-                            day.count,
-                            maxHeatmapCount
-                          )}`}
-                        >
-                          {day.count > 0 ? day.count : ''}
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-xs text-gray-500">
-                <span>Less</span>
-                <div className="flex gap-1">
-                  {[0, 1, 2, 3, 4].map(level => (
-                    <div
-                      key={level}
-                      className={`h-3 w-3 rounded-sm ${
-                        level === 0
-                          ? 'bg-slate-100 border border-slate-200'
-                          : level === 1
-                            ? 'bg-indigo-100 border border-indigo-200'
-                            : level === 2
-                              ? 'bg-indigo-300 border border-indigo-300'
-                              : level === 3
-                                ? 'bg-indigo-500 border border-indigo-400'
-                                : 'bg-indigo-700 border border-indigo-600'
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span>More</span>
-              </div>
-            </>
-          ) : (
-            <div className="p-8 text-center text-gray-500 bg-gray-50 rounded-lg">
-              No weekly activity data yet 📉
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>Last 5 weeks commit activity</span>
+            <div className="flex items-center gap-1.5">
+              <span>Less</span>
+              <span className="w-3 h-3 rounded bg-slate-100 border border-slate-200" />
+              <span className="w-3 h-3 rounded bg-[#EFF6FF] border border-blue-200" />
+              <span className="w-3 h-3 rounded bg-blue-300" />
+              <span className="w-3 h-3 rounded bg-[#2563EB]" />
+              <span className="w-3 h-3 rounded bg-[#0B1F44]" />
+              <span>More</span>
             </div>
-          )}
+          </div>
+
+          <div className="space-y-1.5">
+            {heatmapRows.map((week, wIdx) => (
+              <div key={wIdx} className="grid grid-cols-7 gap-1.5">
+                {week.map((day) => (
+                  <div
+                    key={day.date}
+                    title={`${day.label}: ${day.count} commit${day.count === 1 ? '' : 's'}`}
+                    className={`h-8 rounded-lg flex items-center justify-center text-[10px] font-bold ${getHeatmapColor(
+                      day.count,
+                      maxHeatmapCount
+                    )}`}
+                  >
+                    {day.count > 0 ? day.count : ''}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

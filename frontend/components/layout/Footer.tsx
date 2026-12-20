@@ -3,8 +3,11 @@
 import Link from 'next/link';
 import { Github, Twitter, Linkedin, Mail, ArrowRight, Layers } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
+import { useAuthStore } from '@/lib/authStore';
 
 export default function Footer({ compact = false }: { compact?: boolean }) {
+  const { token, user } = useAuthStore();
+  const isAuthenticated = Boolean(token && user);
   if (compact) {
     return (
       <footer className="w-full mt-auto shrink-0 border-t border-slate-200/80 pt-5 pb-2 px-1">
@@ -19,7 +22,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
             Privacy Policy
           </Link>
           <Link
-            href="#"
+            href="/terms"
             className="hover:text-[#0B1F44] transition-colors hover:underline underline-offset-4"
           >
             Terms of Service
@@ -84,7 +87,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               { name: 'Settings', href: '/settings' },
             ].map((item) => (
               <li key={item.name}>
-                <Link href={item.href} className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors duration-200 inline-flex items-center gap-1.5 font-medium">
+                <Link href={isAuthenticated ? item.href : '/login'} className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors duration-200 inline-flex items-center gap-1.5 font-medium">
                   {item.name}
                 </Link>
               </li>
@@ -114,7 +117,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
         <div className="flex flex-wrap justify-center gap-5 text-xs text-[var(--text-secondary)] font-medium">
           <span suppressHydrationWarning>&copy; {new Date().getFullYear()} Co Hub. All rights reserved.</span>
           <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Privacy Policy</Link>
-          <Link href="#" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>
+          <Link href="/terms" className="hover:text-[var(--text-primary)] transition-colors hover:underline underline-offset-4">Terms of Service</Link>
         </div>
       </div>
     </div>

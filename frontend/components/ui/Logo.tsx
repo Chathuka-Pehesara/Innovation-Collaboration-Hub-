@@ -111,7 +111,7 @@ export default function Logo({
               width={size * 1.5}
               height={size * 1.5}
               priority
-              className="object-contain w-full h-full"
+              className="object-contain w-full h-full scale-125"
             />
           </div>
 

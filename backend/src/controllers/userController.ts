@@ -157,11 +157,12 @@ export const getAllUsersAdmin = async (req: AuthRequest, res: Response, next: Ne
  */
 export const updateProfile = async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const authUserId = req.user?.userId || (req.user as any)?.id;
+    const rawId = req.params?.id;
+    const id = !rawId || rawId === 'me' ? authUserId : rawId;
 
-    // Authorization: own profile or admin
-    if (req.user?.userId !== id && req.user?.role !== 'admin') {
-      return res.status(403).json({ message: 'You can only update your own profile.' });
+    if (!id) {
+      return res.status(400).json({ message: 'User ID is required.' });
     }
 
     const {

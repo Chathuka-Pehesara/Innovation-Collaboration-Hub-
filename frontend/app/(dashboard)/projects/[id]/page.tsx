@@ -291,7 +291,109 @@ export default function ProjectDetailsPage() {
           }}
         />
 
-        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+        <div className="relative z-10 space-y-6">
+          {/* Top Action Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => router.push('/explore')}
+              title="Back to Feed"
+              aria-label="Back to Feed"
+              className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 !text-white border border-white/20 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 cursor-pointer shrink-0"
+            >
+              <ArrowLeft size={16} />
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {project.githubUrl && (
+                <a
+                  href={project.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Visit GitHub Repository"
+                  aria-label="Visit GitHub Repository"
+                  className="w-9 h-9 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] flex items-center justify-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 shrink-0"
+                >
+                  <Github size={16} className="text-[#0B1F44]" />
+                </a>
+              )}
+
+              {!isOwner && !isMember && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleRequestJoin}
+                    disabled={joining || hasPendingRequest}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-xs font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer disabled:opacity-75 disabled:hover:translate-y-0"
+                  >
+                    {joining ? (
+                      <Loader2 size={14} className="animate-spin text-[#2563EB]" />
+                    ) : hasPendingRequest ? (
+                      <Clock size={14} className="text-amber-600" />
+                    ) : (
+                      <UserPlus size={14} className="text-[#2563EB]" />
+                    )}
+                    <span>
+                      {joining
+                        ? 'Sending...'
+                        : hasPendingRequest
+                        ? 'Request Pending'
+                        : 'Request to Join'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.push(
+                        `/messages?dm=${encodeURIComponent(
+                          project.owner?.id || project.ownerId
+                        )}&name=${encodeURIComponent(project.owner?.name || 'Project Lead')}`
+                      )
+                    }
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    <MessageSquare size={14} />
+                    <span>Chat with Owner</span>
+                  </button>
+                </>
+              )}
+
+              {(isOwner || isMember) && (
+                <button
+                  type="button"
+                  onClick={handleOpenTeamChat}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-xs font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                >
+                  <MessageSquare size={14} className="text-[#2563EB]" />
+                  <span>Open Team Chat</span>
+                </button>
+              )}
+
+              {isOwner && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    <Edit3 size={14} />
+                    <span>Edit Project</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => router.push('/match')}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                  >
+                    <Users size={14} />
+                    <span>Assemble Team</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Project Title & Metadata */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusBadge status={project.status} />
@@ -310,101 +412,6 @@ export default function ProjectDetailsPage() {
               {project.title}
             </h1>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
-              >
-                <Github size={15} />
-                <span>GitHub Repo</span>
-              </a>
-            )}
-            {!isOwner && !isMember && (
-              <>
-                <button
-                  type="button"
-                  onClick={handleRequestJoin}
-                  disabled={joining || hasPendingRequest}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer disabled:opacity-75 disabled:hover:translate-y-0"
-                >
-                  {joining ? (
-                    <Loader2 size={15} className="animate-spin text-[#2563EB]" />
-                  ) : hasPendingRequest ? (
-                    <Clock size={15} className="text-amber-600" />
-                  ) : (
-                    <UserPlus size={15} className="text-[#2563EB]" />
-                  )}
-                  <span>
-                    {joining
-                      ? 'Sending...'
-                      : hasPendingRequest
-                      ? 'Request Pending'
-                      : 'Request to Join'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    router.push(
-                      `/messages?dm=${encodeURIComponent(
-                        project.owner?.id || project.ownerId
-                      )}&name=${encodeURIComponent(project.owner?.name || 'Project Lead')}`
-                    )
-                  }
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <MessageSquare size={15} />
-                  <span>Chat with Owner</span>
-                </button>
-              </>
-            )}
-
-            {(isOwner || isMember) && (
-              <button
-                type="button"
-                onClick={handleOpenTeamChat}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              >
-                <MessageSquare size={15} className="text-[#2563EB]" />
-                <span>Open Team Chat</span>
-              </button>
-            )}
-
-            {isOwner && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsEditOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <Edit3 size={15} />
-                  <span>Edit Project</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.push('/match')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-                >
-                  <Users size={15} />
-                  <span>Assemble Team</span>
-                </button>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => router.push('/explore')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 !text-white border border-white/20 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-            >
-              <ArrowLeft size={15} />
-              <span>Back to Feed</span>
-            </button>
-          </div>
         </div>
       </section>
 
@@ -421,16 +428,6 @@ export default function ProjectDetailsPage() {
             </div>
 
             <div className="space-y-4 text-xs">
-              <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/70">
-                <span className="text-slate-500 font-semibold flex items-center gap-2">
-                  <Users size={14} className="text-[#2563EB]" />
-                  <span>Target Team Size</span>
-                </span>
-                <span className="text-[#0B1F44] font-bold text-sm whitespace-nowrap">
-                  {joinedMembers.length} / {project.teamSize} members
-                </span>
-              </div>
-
               {/* Joined Members List */}
               <div className="space-y-2">
                 <span className="text-slate-500 font-semibold block">
@@ -623,7 +620,10 @@ export default function ProjectDetailsPage() {
               </div>
               <h3 className="text-base font-bold text-[#0B1F44]">Contributor Commit Rankings</h3>
             </div>
-            <CommitRankings projectId={project.id} />
+            <CommitRankings
+              key={`${project.id}-${project.githubUrl || ''}`}
+              projectId={project.id}
+            />
           </div>
         </div>
       </div>
