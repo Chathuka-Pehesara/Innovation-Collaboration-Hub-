@@ -13,14 +13,12 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm config set strict-ssl false && npm install --legacy-peer-deps
-
+RUN npm install --legacy-peer-deps
 
 # Copy Prisma schema definition
 COPY prisma ./prisma/
 
 # Generate Prisma Client
-ENV NODE_TLS_REJECT_UNAUTHORIZED=0
 RUN npx --no-install prisma generate
 
 # Copy project files
@@ -28,6 +26,8 @@ COPY . .
 
 # Build/compile the TypeScript codebase
 RUN npm run build
+
+ENV NODE_ENV=production
 
 # Expose backend port
 EXPOSE 5000

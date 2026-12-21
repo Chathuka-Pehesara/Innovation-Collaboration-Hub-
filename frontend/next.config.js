@@ -1,6 +1,23 @@
 /** @type {import('next').NextConfig} */
 const isProd = process.env.NODE_ENV === 'production';
 
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
+const socketUrl = process.env.NEXT_PUBLIC_SOCKET_URL || '';
+const wsSocketUrl = socketUrl
+  ? socketUrl.replace(/^http:\/\//, 'ws://').replace(/^https:\/\//, 'wss://')
+  : '';
+const connectSources = [
+  "'self'",
+  'http://localhost:5000',
+  'ws://localhost:5000',
+  'wss://localhost:5000',
+  apiUrl,
+  socketUrl,
+  wsSocketUrl,
+]
+  .filter(Boolean)
+  .join(' ');
+
 // Strict CSP for Production
 const ContentSecurityPolicy = `
   default-src 'self';
@@ -8,7 +25,7 @@ const ContentSecurityPolicy = `
   style-src 'self' 'unsafe-inline';
   img-src 'self' blob: data: https://res.cloudinary.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com https://encrypted-tbn0.gstatic.com;
   media-src 'self';
-  connect-src 'self' http://localhost:5000 ws://localhost:5000 wss://localhost:5000 ${process.env.NEXT_PUBLIC_API_URL || ''};
+  connect-src ${connectSources};
   font-src 'self' data:;
   frame-src 'self' https://accounts.google.com/;
 `;
