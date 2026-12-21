@@ -2,7 +2,7 @@
 set -e
 
 echo "[COMBINED] Syncing Prisma schema..."
-(cd /app/backend && npx --no-install prisma db push)
+(cd /app/backend && npx --no-install prisma db push --skip-generate)
 
 echo "[COMBINED] Starting AI Service (FastAPI) on 127.0.0.1:8000..."
 (cd /app/ai-service && uvicorn main:app --host 127.0.0.1 --port 8000) &
