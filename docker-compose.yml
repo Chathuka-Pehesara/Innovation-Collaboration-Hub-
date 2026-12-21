@@ -40,9 +40,14 @@ services:
     ports:
       - "5000:5000"
     environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - TRUST_PROXY=true
       - DATABASE_URL=postgresql://postgres:password@postgres:5432/innovation_hub?schema=public
       - REDIS_URL=redis://redis:6379
-      - JWT_SECRET=supersecretjwtkey123!
+      - JWT_SECRET=${JWT_SECRET:-change_me_jwt_secret}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-change_me_jwt_refresh_secret}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
       - AI_SERVICE_URL=http://ai-service:8000
       - SMTP_HOST=maildev
       - SMTP_PORT=1025
@@ -73,12 +78,15 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
+        NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-http://localhost:5000}
     container_name: ih-frontend
     ports:
       - "3000:3000"
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:5000/api
-      - NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:5000/api}
+      - NEXT_PUBLIC_SOCKET_URL=${NEXT_PUBLIC_SOCKET_URL:-http://localhost:5000}
     depends_on:
       - backend
 
