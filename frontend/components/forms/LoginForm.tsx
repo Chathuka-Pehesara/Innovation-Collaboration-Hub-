@@ -65,7 +65,13 @@ export function LoginForm() {
     }
   };
 
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
+  const backendUrl =
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    (process.env.NEXT_PUBLIC_API_URL
+      ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '')
+      : '') ||
+    process.env.NEXT_PUBLIC_SOCKET_URL ||
+    'http://localhost:5000';
 
   return (
     <motion.form

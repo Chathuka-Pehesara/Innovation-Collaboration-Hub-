@@ -398,7 +398,7 @@ export function RegisterForm() {
         <div className="absolute inset-0 bg-gradient-to-r from-[#0B1F44]/15 to-[#2563EB]/15 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl blur-md z-0" />
         
         <motion.a
-          href={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000'}/api/auth/google`}
+          href={`${process.env.NEXT_PUBLIC_BACKEND_URL || (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : '') || process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000'}/api/auth/google`}
           whileHover={{ 
             scale: 1.025,
             boxShadow: "0 8px 24px -8px rgba(245, 158, 11, 0.25)"
@@ -444,7 +444,7 @@ export function RegisterForm() {
       <motion.div variants={itemVariants}>
         <a
           id="github-register-btn"
-          href={`${process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000'}/api/auth/github`}
+          href={`${process.env.NEXT_PUBLIC_BACKEND_URL || (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : '') || process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:5000'}/api/auth/github`}
           className="no-underline flex items-center justify-center gap-2.5 w-full py-3 px-5 rounded-full bg-white hover:bg-slate-50 border border-slate-300 hover:border-[#0B1F44] text-[#0B1F44] font-semibold text-sm transition-all shadow-2xs"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
