@@ -166,11 +166,12 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
       data: { token: refreshTokenValue, userId: user.id, expiresAt },
     });
 
-    // Set refresh token as HttpOnly cookie
+    // Set refresh token as HttpOnly cookie (cross-site safe for Vercel <-> Render in production)
     res.cookie('refreshToken', refreshTokenValue, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      path: '/',
       maxAge: REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
     });
 
@@ -220,7 +221,12 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
       }).catch((e: any) => console.error('[ThreatLog] Failed to log logout', e));
     }
 
-    res.clearCookie('refreshToken', { httpOnly: true, sameSite: 'strict' });
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      path: '/',
+    });
     return res.json({ message: 'Logged out successfully.' });
   } catch (err) {
     next(err);
@@ -327,7 +333,8 @@ export const refresh = async (req: Request, res: Response, next: NextFunction) =
     res.cookie('refreshToken', newRefreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      path: '/',
       maxAge: REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
     });
 
@@ -617,7 +624,7 @@ export const googleAuthCallback = async (req: Request, res: Response, next: Next
     res.cookie('refreshToken', localRefreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
       path: '/',
       maxAge: REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
     });
@@ -791,7 +798,8 @@ export const githubAuthCallback = async (req: Request, res: Response, next: Next
     res.cookie('refreshToken', localRefreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      path: '/',
       maxAge: REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
     });
 
