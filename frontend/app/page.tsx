@@ -83,12 +83,12 @@ export default function LandingPage() {
       <div className="absolute bottom-[15%] left-[-10%] w-[40%] h-[40%] bg-[#0B1F44]/5 rounded-full blur-[130px] pointer-events-none animate-blob-slow [animation-delay:4s]" />
 
       {/* Top Navigation Header */}
-      <header className="relative z-20 max-w-7xl w-full mx-auto px-6 py-5 flex justify-between items-center">
+      <header className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex justify-between items-center gap-2">
         <Link href="/" className="hover:opacity-90 transition-opacity shrink-0">
           <Logo
-            size={42}
+            size={38}
             withText
-            textClassName="text-[#0B1F44] font-extrabold text-xl tracking-tight font-display"
+            textClassName="text-[#0B1F44] font-extrabold text-lg sm:text-xl tracking-tight font-display"
           />
         </Link>
 
@@ -113,21 +113,22 @@ export default function LandingPage() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-4 py-2 text-sm font-semibold text-[#0B1F44] shadow-xs transition-all hover:border-[#2563EB]/40 hover:bg-blue-50/70 hover:text-[#2563EB]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B1F44] shadow-xs transition-all hover:border-[#2563EB]/40 hover:bg-blue-50/70 hover:text-[#2563EB]"
           >
-            <LogIn size={15} />
-            Sign In
+            <LogIn size={14} className="sm:w-[15px] sm:h-[15px]" />
+            <span>Sign In</span>
           </Link>
           <Magnetic>
             <Link
               href="/register"
-              className="inline-flex items-center gap-2 bg-[#0B1F44] hover:bg-[#16336B] text-white text-sm font-semibold px-5 py-2.5 rounded-full shadow-sm transition-all duration-200 hover:-translate-y-0.5"
+              className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#0B1F44] hover:bg-[#16336B] text-white text-xs sm:text-sm font-semibold px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full shadow-sm transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
             >
-              Create Free Account
-              <ArrowRight size={15} />
+              <span className="sm:hidden">Sign Up</span>
+              <span className="hidden sm:inline">Create Free Account</span>
+              <ArrowRight size={14} className="sm:w-[15px] sm:h-[15px]" />
             </Link>
           </Magnetic>
         </div>

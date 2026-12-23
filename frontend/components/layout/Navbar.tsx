@@ -3,11 +3,15 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell, ChevronDown, User, Settings, LogOut } from 'lucide-react';
+import { Bell, ChevronDown, User, Settings, LogOut, Menu } from 'lucide-react';
 import { useAuthStore } from '@/lib/authStore';
 import { useNotificationStore } from '@/lib/store/notificationStore';
 
-export default function Navbar() {
+interface NavbarProps {
+  onOpenMobileMenu?: () => void;
+}
+
+export default function Navbar({ onOpenMobileMenu }: NavbarProps) {
   const router = useRouter();
   const { user, logout } = useAuthStore();
   const { unreadCount, fetchNotifications } = useNotificationStore();
@@ -46,7 +50,16 @@ export default function Navbar() {
   const currentUser = mounted ? user : null;
 
   return (
-    <header className="w-full px-6 md:px-8 pt-5 pb-2 flex items-center justify-end gap-4 relative z-30">
+    <header className="w-full px-4 sm:px-6 md:px-8 pt-3.5 md:pt-5 pb-2 flex items-center justify-between md:justify-end gap-4 relative z-30">
+      {/* Mobile hamburger button */}
+      <button
+        type="button"
+        onClick={onOpenMobileMenu}
+        aria-label="Open navigation menu"
+        className="md:hidden inline-flex items-center justify-center p-2 rounded-xl bg-white/80 hover:bg-white border border-slate-200/80 text-[#0B1F44] shadow-2xs transition-colors cursor-pointer"
+      >
+        <Menu size={20} strokeWidth={2} />
+      </button>
 
       {/* Right Actions: Clean Bell + Avatar Dropdown */}
       <div className="flex items-center gap-4 shrink-0">

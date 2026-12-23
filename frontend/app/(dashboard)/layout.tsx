@@ -18,6 +18,7 @@ export default function DashboardLayout({
   const { token, user, initializeSession } = useAuthStore();
   const [hydrated, setHydrated] = useState(false);
   const [initializing, setInitializing] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     setHydrated(true);
@@ -45,10 +46,13 @@ export default function DashboardLayout({
 
   return (
     <div className="flex h-screen overflow-hidden bg-transparent">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Navbar />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-transparent p-6 md:p-8 flex flex-col justify-between gap-10">
+      <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <Navbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-transparent p-4 sm:p-6 md:p-8 flex flex-col justify-between gap-8 md:gap-10">
           <PageWrapper>{children}</PageWrapper>
           <Footer compact />
         </main>
