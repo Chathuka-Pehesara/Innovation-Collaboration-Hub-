@@ -16,22 +16,11 @@ function AuthCallbackHandler() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const handledRef = useRef(false);
 
+  // Preload intro_lion.gif immediately so it renders without delay
   useEffect(() => {
-    if (showTransition && videoRef.current) {
-      videoRef.current.muted = false;
-      videoRef.current.volume = 1.0;
-      const playPromise = videoRef.current.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(error => {
-          // Autoplay with sound was blocked. Fallback to muted playback so it doesn't freeze.
-          if (videoRef.current) {
-            videoRef.current.muted = true;
-            videoRef.current.play().catch(e => console.error("Video play failed:", e));
-          }
-        });
-      }
-    }
-  }, [showTransition]);
+    const img = new window.Image();
+    img.src = '/gif/intro_lion.gif';
+  }, []);
 
   useEffect(() => {
     // Only run this logic once
@@ -118,6 +107,9 @@ function AuthCallbackHandler() {
             <img
               src="/gif/intro_lion.gif"
               alt="Co Hub Intro"
+              loading="eager"
+              decoding="sync"
+              fetchPriority="high"
               className="w-56 h-56 sm:w-64 sm:h-64 object-contain"
               style={{
                 maskImage: 'radial-gradient(ellipse 50% 50% at center, black 62%, transparent 100%)',

@@ -139,6 +139,9 @@ export default function PlaygroundPage() {
         <img
           src="/projector_screen.png"
           alt="Projector Screen"
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
           className="w-full h-auto block drop-shadow-[0_24px_48px_rgba(8,22,50,0.35)]"
         />
 

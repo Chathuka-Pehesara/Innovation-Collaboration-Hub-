@@ -217,6 +217,9 @@ export default function DashboardPage() {
             <img
               src="/dashboard-hero-iso.png"
               alt="Co Hub isometric collaboration workspace"
+              loading="eager"
+              decoding="sync"
+              fetchPriority="high"
               className="w-[260px] lg:w-[330px] h-auto object-contain drop-shadow-[0_14px_28px_rgba(11,31,68,0.08)]"
             />
           </div>
