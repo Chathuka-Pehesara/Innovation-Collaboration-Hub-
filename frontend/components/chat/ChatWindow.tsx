@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useChatStore } from '../../lib/store/chatStore';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
-import { Paperclip, Send, AlertCircle, Hash, MessageSquare } from 'lucide-react';
+import { Paperclip, Send, AlertCircle, Hash, MessageSquare, ArrowLeft } from 'lucide-react';
 import { emitTypingStart, emitTypingStop, emitReadReceipt } from '../../lib/sockets/chatSocket';
 
 interface ChatWindowProps {
@@ -13,6 +13,7 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
   const { 
     conversations,
     activeChatId, 
+    setActiveChatId,
     messages, 
     sendMessage, 
     sendAttachment, 
@@ -111,7 +112,7 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
 
   if (!activeChatId) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-[#F8FAFC] via-white to-[#EFF6FF]/70 p-8 text-center">
+      <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-[#F8FAFC] via-white to-[#EFF6FF]/70 p-8 text-center">
         <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200/80 p-8 shadow-sm space-y-5">
           <div className="relative mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#1D4ED8] flex items-center justify-center text-white shadow-md">
             <MessageSquare className="h-7 w-7" />
@@ -165,20 +166,28 @@ export default function ChatWindow({ activeUserId }: ChatWindowProps) {
       )}
 
       {/* Chat Area Header */}
-      <div className="p-4 border-b border-slate-200/80 bg-white flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-[#EFF6FF] text-[#2563EB] rounded-xl flex items-center justify-center">
+      <div className="p-3 sm:p-4 border-b border-slate-200/80 bg-white flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setActiveChatId(null)}
+            aria-label="Back to conversations"
+            className="md:hidden inline-flex items-center justify-center p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#0B1F44] transition-colors shrink-0 cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <div className="w-9 h-9 sm:w-10 sm:h-10 bg-[#EFF6FF] text-[#2563EB] rounded-xl flex items-center justify-center shrink-0">
             {activeChatId.startsWith('dm_') ? (
               <MessageSquare className="h-5 w-5" />
             ) : (
               <Hash className="h-5 w-5" />
             )}
           </div>
-          <div>
-            <h3 className="font-bold text-[#0B1F44] font-display">
+          <div className="min-w-0">
+            <h3 className="font-bold text-[#0B1F44] font-display truncate text-sm sm:text-base">
               {activeChatTitle}
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 truncate">
               {activeChatId.startsWith('dm_') ? 'Secure Direct Conversation' : 'Team Workspace Discussion'}
             </p>
           </div>

@@ -97,7 +97,7 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-140px)] w-full max-w-7xl flex-col gap-3">
+    <div className="mx-auto flex h-[calc(100dvh-120px)] md:h-[calc(100vh-140px)] w-full max-w-7xl flex-col gap-3">
       {/* Top Switcher: Chats vs Project Invitations */}
       <div className="flex items-center justify-between">
         <div className="inline-flex items-center p-1.5 rounded-2xl bg-white border border-slate-200/80 shadow-xs gap-1">
@@ -145,7 +145,7 @@ export default function MessagesPage() {
           <ChatWindow activeUserId={activeUser} />
         </div>
       ) : (
-        <div className="flex-1 min-h-0 w-full overflow-y-auto border border-slate-200/80 bg-[#F8FAFC] shadow-sm rounded-3xl p-6">
+        <div className="flex-1 min-h-0 w-full overflow-y-auto border border-slate-200/80 bg-[#F8FAFC] shadow-sm rounded-2xl sm:rounded-3xl p-4 sm:p-6">
           <InvitationsPanel onPendingCountChange={setPendingInvites} />
         </div>
       )}

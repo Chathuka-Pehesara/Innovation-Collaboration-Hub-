@@ -152,7 +152,11 @@ export default function ChatSidebar({ activeUserId }: ChatSidebarProps) {
   };
 
   return (
-    <div className="flex h-full w-full flex-col border-r border-slate-200/80 bg-[#F8FAFC] sm:w-80 shrink-0">
+    <div
+      className={`${
+        activeChatId ? 'hidden md:flex' : 'flex'
+      } h-full w-full flex-col border-r border-slate-200/80 bg-[#F8FAFC] md:w-72 lg:w-80 shrink-0`}
+    >
       {/* Dark-Navy Co Hub Sidebar Header */}
       <div className="relative overflow-hidden p-5 bg-gradient-to-br from-[#081632] via-[#0F295C] to-[#17397D] text-white flex items-center justify-between">
         <img
