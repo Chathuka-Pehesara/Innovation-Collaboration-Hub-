@@ -8,7 +8,7 @@ The **Innovation Collaboration Hub** is engineered as a decoupled microservices 
 
 ```mermaid
 flowchart TD
-    Client["🌐 Next.js 14 Web Frontend (:3000)"]
+    Client["🌐 Next.js 16 Web Frontend (:3000)"]
     
     subgraph CoreBackend ["⚙️ Backend Layer (:5000)"]
         API["Express.js REST API"]

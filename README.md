@@ -29,16 +29,27 @@ The project is built and maintained by 4 specialized teams:
 
 ---
 
+## Live Deployment
+*   **Frontend (Vercel)**: [https://co-inohub.vercel.app](https://co-inohub.vercel.app)
+*   **Backend + AI Service (Render)**: Combined Docker container running Express (`PORT`) and FastAPI (`127.0.0.1:8000`)
+
+---
+
 ## Folder Structure
 ```text
 innovation-hub/
 ├── README.md
 ├── .gitignore
-├── docker-compose.yml
-├── frontend/                  # Next.js 14 Frontend Application
+├── Dockerfile                 # Combined Backend + AI Service image for Render
+├── start-combined.sh          # Starts FastAPI + Express together in production
+├── start-dev.ps1              # Starts Backend + Frontend dev servers together on Windows
+├── docker-compose.yml         # Local multi-container orchestration
+├── frontend/                  # Next.js 16 Frontend Application
 ├── backend/                   # Node.js + Express + Prisma Backend
 ├── ai-service/                # Python FastAPI AI Microservice
-└── .github/                   # Workflows & Templates
+├── badges/                    # Contributor PR badge SVGs
+├── docs/                      # Project documentation
+└── .github/                   # CI/CD Workflows
 ```
 
 ---
@@ -46,10 +57,15 @@ innovation-hub/
 ## Getting Started
 
 ### Prerequisites
-*   Node.js (v18+)
+*   Node.js (v20+)
 *   npm (v9+)
 *   Python (3.10+)
 *   Docker & Docker Compose (for containerized setup)
+
+### Quick Start (Windows — Backend + Frontend Together)
+```powershell
+.\start-dev.ps1
+```
 
 ### Setup Steps per Service
 
@@ -90,25 +106,39 @@ uvicorn main:app --reload
 ### Frontend (`/frontend/.env.example`)
 | Name | Default Value | Description |
 | :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:5000` | Target URL for Backend REST API |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:5000/api` | Target URL for Backend REST API |
 | `NEXT_PUBLIC_SOCKET_URL` | `http://localhost:5000` | Target URL for real-time WebSocket connection |
 
 ### Backend (`/backend/.env.example`)
-| Name | Default Value | Description |
+| Name | Default / Example | Description |
 | :--- | :--- | :--- |
-| `DATABASE_URL` | `postgresql://...` | Connection string for PostgreSQL database |
-| `JWT_SECRET` | `super_secret_jwt...` | Secret key for signing authorization JSON Web Tokens |
-| `REDIS_URL` | `redis://localhost:6379` | Connection string for cache & jobs broker |
-| `CLOUDINARY_CLOUD_NAME` | `your_cloud_name` | Cloudinary asset management account name |
-| `SMTP_HOST` | `smtp.mailtrap.io` | SMTP server host for sending verification emails |
-| `AI_SERVICE_URL` | `http://localhost:8000` | REST endpoint for the AI FastAPI Microservice |
+| `NODE_ENV` | `development` / `production` | Runtime environment |
+| `PORT` | `5000` | Express server port |
+| `TRUST_PROXY` | `true` | Enable when deployed behind a reverse proxy (Render/Nginx) |
+| `DATABASE_URL` | `postgresql://...` | PostgreSQL connection string (pooled in Supabase/Neon) |
+| `DIRECT_URL` | `postgresql://...` | Direct PostgreSQL URL required by Prisma |
+| `JWT_SECRET` | *(strong random secret)* | Secret for signing access JWTs (required in production) |
+| `JWT_REFRESH_SECRET` | *(strong random secret)* | Secret for signing refresh JWTs (required in production) |
+| `CORS_ORIGIN` | `http://localhost:3000` | Allowed frontend origin for CORS and Socket.IO |
+| `FRONTEND_URL` | `http://localhost:3000` | Frontend URL for OAuth and email verification redirects |
+| `REDIS_URL` | `redis://localhost:6379` | Optional Redis URL (fail-open if omitted) |
+| `CLOUDINARY_CLOUD_NAME` | `your_cloud_name` | Cloudinary account name |
+| `CLOUDINARY_API_KEY` | `your_api_key` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | `your_api_secret` | Cloudinary API secret |
+| `SMTP_HOST` | `smtp.mailtrap.io` | SMTP server host for verification emails |
+| `AI_SERVICE_URL` | `http://localhost:8000` | AI FastAPI endpoint (`http://127.0.0.1:8000` in combined container) |
+| `GOOGLE_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | `.../api/auth/google/callback` | Google OAuth 2.0 configuration |
+| `GITHUB_CLIENT_ID` / `SECRET` / `REDIRECT_URI` | `.../api/auth/github/callback` | GitHub OAuth configuration |
 
 ### AI Service (`/ai-service/.env.example`)
-| Name | Default Value | Description |
+| Name | Default / Example | Description |
 | :--- | :--- | :--- |
-| `GEMINI_API_KEY` | `your_gemini_key` | API authorization token for Gemini models |
-| `DATABASE_URL` | `postgresql://...` | Connection string to backend SQL engine |
-| `BACKEND_URL` | `http://localhost:5000` | Callback URL endpoint referencing Node service |
+| `AI_PROVIDER` | `mock` | Provider mode: `mock`, `ollama`, or `gemini` |
+| `GEMINI_API_KEY` | *(optional)* | Required only when `AI_PROVIDER=gemini` |
+| `DATABASE_URL` | `postgresql://...` | PostgreSQL connection string |
+| `BACKEND_URL` | `http://localhost:5000` | Callback URL referencing the Express backend |
+| `AI_SERVICE_API_KEY` | *(strong random key)* | Internal API key for service-to-service auth |
+| `ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5000` | Allowed CORS origins |
 
 ---
 
@@ -149,7 +179,7 @@ Commit messages must identify the contributing team, type of modification, and a
 2. Complete your development keeping to your assigned service boundaries.
 3. Run local linters, compilation tests, and verify code quality.
 4. Push your branch to GitHub and create a Pull Request.
-5. Populate the Pull Request using the template defined in [PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md).
+5. Write a clear PR title and description summarizing your changes.
 6. Request reviews from relevant team leads.
 7. Merge only after all pipeline checks pass and approvals are granted.
 
@@ -158,10 +188,10 @@ Commit messages must identify the contributing team, type of modification, and a
 ## Tech Stack Summary Table
 | Service | Technologies | Owner |
 | :--- | :--- | :--- |
-| **Frontend** | Next.js 14, TypeScript, Tailwind CSS, Framer Motion, Zustand | IT Team |
-| **Backend** | Node.js, Express, TypeScript, Prisma (PostgreSQL), Redis (Bull), Socket.io | IT + Cybersecurity |
-| **AI Microservice** | FastAPI, Python, Google Gemini SDK, Sentence-Transformers, Scikit-learn | AI Team |
-| **Infrastructure** | Docker, Docker Compose, GitHub Actions CI/CD | Networking Team |
+| **Frontend** | Next.js 16, React 18, TypeScript, Tailwind CSS, Framer Motion, Zustand | IT Team |
+| **Backend** | Node.js 20, Express, TypeScript, Prisma (PostgreSQL), Redis (optional), Socket.IO | IT + Cybersecurity |
+| **AI Microservice** | FastAPI, Python 3.10+, SQLAlchemy, NumPy, Optional Gemini / Ollama | AI Team |
+| **Infrastructure** | Docker, Render (Combined Backend + AI), Vercel (Frontend), GitHub Actions CI/CD | Networking Team |
 
 ---
 
@@ -171,9 +201,9 @@ Thank you to all our amazing contributors! Here is the live status of their PR c
 <!-- CONTRIBUTORS-START -->
 | Contributor | GitHub | PRs | Current Title |
 | :--- | :--- | :---: | :--- |
-| <img src="https://github.com/adipa-coding.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [adipa-coding](https://github.com/adipa-coding) | **15** | ![Advanced Developer](badges/adipa-coding.svg) |
-| <img src="https://github.com/Chathuka-Pehesara.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [Chathuka-Pehesara](https://github.com/Chathuka-Pehesara) | **12** | ![Advanced Developer](badges/Chathuka-Pehesara.svg) |
-| <img src="https://github.com/ArchanaPanchali.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [ArchanaPanchali](https://github.com/ArchanaPanchali) | **10** | ![Advanced Developer](badges/ArchanaPanchali.svg) |
+| <img src="https://github.com/Chathuka-Pehesara.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [Chathuka-Pehesara](https://github.com/Chathuka-Pehesara) | **19** | ![Advanced Developer](badges/Chathuka-Pehesara.svg) |
+| <img src="https://github.com/adipa-coding.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [adipa-coding](https://github.com/adipa-coding) | **17** | ![Advanced Developer](badges/adipa-coding.svg) |
+| <img src="https://github.com/ArchanaPanchali.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [ArchanaPanchali](https://github.com/ArchanaPanchali) | **15** | ![Advanced Developer](badges/ArchanaPanchali.svg) |
 | <img src="https://github.com/devbykushan.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [devbykushan](https://github.com/devbykushan) | **4** | ![Contributor](badges/devbykushan.svg) |
 | <img src="https://github.com/it24103570.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [it24103570](https://github.com/it24103570) | **4** | ![Contributor](badges/it24103570.svg) |
 | <img src="https://github.com/Vikumd34.png?size=40" width="40" height="40" style="border-radius:50%;" /> | [Vikumd34](https://github.com/Vikumd34) | **4** | ![Contributor](badges/Vikumd34.svg) |
@@ -187,7 +217,7 @@ Thank you to all our amazing contributors! Here is the live status of their PR c
 ---
 
 ## Contact / Team Leads
-*   **IT Team Lead**: [Sewwandi / Email]
-*   **Cybersecurity Team Lead**: [Vikum / vikumdulaksha@gmail.com]
-*   **AI Team Lead**: [Chathuka / Chathuka02Pehesara@gmail.com]
-*   **Networking Team Lead**: [Dumindu / Email]
+*   **IT Team Lead**: Sewwandi
+*   **Cybersecurity Team Lead**: Vikum (`vikumdulaksha@gmail.com`)
+*   **AI Team Lead**: Chathuka (`Chathuka02Pehesara@gmail.com`)
+*   **Networking Team Lead**: Dumindu

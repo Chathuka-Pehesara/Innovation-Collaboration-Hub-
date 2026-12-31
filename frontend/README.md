@@ -1,4 +1,4 @@
-# Frontend Service - Next.js 14
+# Frontend Service - Next.js 16
 
 This is the Next.js 14 application providing the user interface for the **Innovation & Collaboration Hub**.
 
